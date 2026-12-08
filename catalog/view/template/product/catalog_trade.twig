@@ -15,7 +15,12 @@
 </div>
 
 <div class="cb-trade" id="assortment">
-  <aside class="cb-trade__filters" aria-label="Filters">
+  <button type="button" class="cb-trade__filters-backdrop" data-filters-close aria-label="Close filters" hidden></button>
+  <aside class="cb-trade__filters" id="cb-trade-filters" aria-label="Filters">
+    <div class="cb-trade__filters-top">
+      <div class="cb-trade__filters-title">Filters</div>
+      <button type="button" class="cb-trade__filters-close" data-filters-close aria-label="Close filters"><span></span></button>
+    </div>
     {% if filter_categories %}
     <div class="cb-trade__group">
       <div class="cb-trade__label">Category</div>
@@ -75,6 +80,10 @@
       <div>Ask our studio for a starter edit for your store.</div>
       <a href="{{ contact }}">Message the studio</a>
     </div>
+    <div class="cb-trade__filters-foot">
+      <button type="button" class="cb-trade__filters-clear" data-filters-clear>Clear</button>
+      <button type="button" class="cb-trade__filters-apply" data-filters-close>Show results</button>
+    </div>
   </aside>
 
   <main class="cb-trade__main">
@@ -83,26 +92,32 @@
         <div class="cb-trade__crumb"><a href="{{ breadcrumb_home }}">Home</a> / {{ heading_title }}</div>
         <h1>{{ heading_title }}</h1>
       </div>
-      <form class="cb-trade__sort" method="get" action="index.php">
-        {% if path %}
-        <input type="hidden" name="route" value="product/category">
-        <input type="hidden" name="path" value="{{ path }}">
-        {% else %}
-        <input type="hidden" name="route" value="product/collection">
-        <input type="hidden" name="collection" value="{{ collection.code|default('') }}">
-        {% endif %}
-        <input type="hidden" name="language" value="{{ language|default('en-gb') }}">
-        <input type="hidden" name="availability" value="{{ availability }}">
-        <label>Sort
-          <select name="sort" onchange="this.form.submit()">
-            <option value="newest"{% if sort_key == 'newest' or sort == 'newest' %} selected{% endif %}>Newest first</option>
-            <option value="featured"{% if sort_key == 'featured' or sort == 'featured' %} selected{% endif %}>Bestsellers</option>
-            <option value="price_asc"{% if sort_key == 'price_asc' or sort == 'price_asc' %} selected{% endif %}>Price, low to high</option>
-            <option value="price_desc"{% if sort_key == 'price_desc' or sort == 'price_desc' %} selected{% endif %}>Price, high to low</option>
-            <option value="name_asc"{% if sort_key == 'name_asc' or sort == 'name_asc' %} selected{% endif %}>A to Z</option>
-          </select>
-        </label>
-      </form>
+      <div class="cb-trade__tools">
+        <button type="button" class="cb-trade__filter-btn" data-filters-open aria-controls="cb-trade-filters" aria-expanded="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg>
+          Filter
+        </button>
+        <form class="cb-trade__sort" method="get" action="index.php">
+          {% if path %}
+          <input type="hidden" name="route" value="product/category">
+          <input type="hidden" name="path" value="{{ path }}">
+          {% else %}
+          <input type="hidden" name="route" value="product/collection">
+          <input type="hidden" name="collection" value="{{ collection.code|default('') }}">
+          {% endif %}
+          <input type="hidden" name="language" value="{{ language|default('en-gb') }}">
+          <input type="hidden" name="availability" value="{{ availability }}">
+          <label>Sort
+            <select name="sort" onchange="this.form.submit()">
+              <option value="newest"{% if sort_key == 'newest' or sort == 'newest' %} selected{% endif %}>Newest first</option>
+              <option value="featured"{% if sort_key == 'featured' or sort == 'featured' %} selected{% endif %}>Bestsellers</option>
+              <option value="price_asc"{% if sort_key == 'price_asc' or sort == 'price_asc' %} selected{% endif %}>Price, low to high</option>
+              <option value="price_desc"{% if sort_key == 'price_desc' or sort == 'price_desc' %} selected{% endif %}>Price, high to low</option>
+              <option value="name_asc"{% if sort_key == 'name_asc' or sort == 'name_asc' %} selected{% endif %}>A to Z</option>
+            </select>
+          </label>
+        </form>
+      </div>
     </div>
 
     <div class="cb-trade__grid" id="cb-trade-grid">
@@ -166,8 +181,46 @@
   var root = document.querySelector('.cb-trade');
   if (!root) return;
   var cards = Array.prototype.slice.call(root.querySelectorAll('.cb-trade-card'));
+  var filters = root.querySelector('.cb-trade__filters');
+  var backdrop = root.querySelector('.cb-trade__filters-backdrop');
+  var openBtn = root.querySelector('[data-filters-open]');
+
+  function openFilters() {
+    root.classList.add('is-filters-open');
+    document.body.classList.add('cb-filters-open');
+    if (backdrop) backdrop.hidden = false;
+    if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeFilters() {
+    root.classList.remove('is-filters-open');
+    document.body.classList.remove('cb-filters-open');
+    if (backdrop) backdrop.hidden = true;
+    if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function clearFilters() {
+    root.querySelectorAll('[data-filter]').forEach(function (el) { el.checked = false; });
+    root.querySelectorAll('[data-filter-color].is-on').forEach(function (el) { el.classList.remove('is-on'); });
+    applyFilters();
+  }
 
   root.addEventListener('click', function (e) {
+    if (e.target.closest('[data-filters-open]')) {
+      e.preventDefault();
+      openFilters();
+      return;
+    }
+    if (e.target.closest('[data-filters-close]')) {
+      e.preventDefault();
+      closeFilters();
+      return;
+    }
+    if (e.target.closest('[data-filters-clear]')) {
+      e.preventDefault();
+      clearFilters();
+      return;
+    }
     var qtyBtn = e.target.closest('[data-qty]');
     if (qtyBtn) {
       var wrap = qtyBtn.closest('.cb-trade-qty');
@@ -186,6 +239,10 @@
       color.classList.toggle('is-on');
       applyFilters();
     }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && root.classList.contains('is-filters-open')) closeFilters();
   });
 
   root.querySelectorAll('[data-filter]').forEach(function (el) {
@@ -208,6 +265,7 @@
       return el.getAttribute('data-filter-color');
     });
     var visible = 0;
+    var active = cats.length + crafts.length + prices.length + colors.length + (ready ? 1 : 0) + (made ? 1 : 0);
 
     cards.forEach(function (card) {
       var ok = true;
@@ -243,6 +301,15 @@
       root.querySelector('#cb-trade-grid').appendChild(empty);
     }
     empty.hidden = visible > 0 || !cards.length;
+
+    if (openBtn) {
+      openBtn.classList.toggle('is-active', active > 0);
+      openBtn.setAttribute('data-count', String(active));
+    }
+    var apply = root.querySelector('.cb-trade__filters-apply');
+    if (apply) apply.textContent = visible === cards.length ? 'Show results' : 'Show ' + visible + ' results';
   }
+
+  if (filters) applyFilters();
 })();
 </script>

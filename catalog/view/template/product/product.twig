@@ -18,10 +18,14 @@
       </button>
       {% endfor %}
     </div>
-    <div class="cb-pdpx__main">
+    <button type="button" class="cb-pdpx__main" id="cb-pdpx-zoom-open" aria-label="Click to zoom">
       <img id="cb-pdpx-photo" src="{{ gallery[0].src }}" alt="{{ heading_title }}">
       <span class="cb-pdpx__zoom">Click to zoom</span>
-    </div>
+    </button>
+  </div>
+  <div class="cb-pdpx-lightbox" id="cb-pdpx-lightbox" hidden>
+    <button type="button" class="cb-pdpx-lightbox__close" id="cb-pdpx-zoom-close" aria-label="Close zoom">×</button>
+    <img id="cb-pdpx-lightbox-photo" src="{{ gallery[0].src }}" alt="{{ heading_title }}">
   </div>
 
   <div class="cb-pdpx__info">
@@ -94,7 +98,9 @@
         <input type="hidden" name="quantity" id="cb-pdpx-qty-input" value="{{ minimum }}">
         <button type="submit">Add to cart · <span id="cb-pdpx-add-label">{{ add_total }}</span></button>
       </form>
-      <button type="button" class="cb-pdpx__save cb-heart" data-wishlist="{{ product_id }}" aria-label="Save">♡</button>
+      <button type="button" class="cb-pdpx__save cb-heart" data-wishlist="{{ product_id }}" aria-label="Save" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"></path></svg>
+      </button>
     </div>
     <div class="cb-pdpx__meta">
       <span>Minimum {{ minimum }} · sold in sets of {{ minimum }}</span>
@@ -169,12 +175,50 @@
 <script>
 (function () {
   var photo = document.getElementById('cb-pdpx-photo');
+  var lightbox = document.getElementById('cb-pdpx-lightbox');
+  var lightboxPhoto = document.getElementById('cb-pdpx-lightbox-photo');
+  var zoomOpen = document.getElementById('cb-pdpx-zoom-open');
+  var zoomClose = document.getElementById('cb-pdpx-zoom-close');
+
+  function openZoom() {
+    if (!lightbox || !photo || !lightboxPhoto) return;
+    lightboxPhoto.src = photo.currentSrc || photo.src;
+    lightboxPhoto.alt = photo.alt || '';
+    lightbox.hidden = false;
+    document.body.classList.add('cb-pdpx-zoom-open');
+    requestAnimationFrame(function () { lightbox.classList.add('is-open'); });
+  }
+
+  function closeZoom() {
+    if (!lightbox) return;
+    lightbox.classList.remove('is-open');
+    document.body.classList.remove('cb-pdpx-zoom-open');
+    window.setTimeout(function () {
+      if (!lightbox.classList.contains('is-open')) lightbox.hidden = true;
+    }, 200);
+  }
+
   document.querySelectorAll('.cb-pdpx__thumb').forEach(function (btn) {
     btn.addEventListener('click', function () {
       document.querySelectorAll('.cb-pdpx__thumb').forEach(function (b) { b.classList.remove('is-on'); });
       btn.classList.add('is-on');
       if (photo) photo.src = btn.getAttribute('data-src');
+      if (lightboxPhoto) lightboxPhoto.src = btn.getAttribute('data-src');
     });
+  });
+
+  if (zoomOpen) zoomOpen.addEventListener('click', openZoom);
+  if (zoomClose) zoomClose.addEventListener('click', function (e) {
+    e.stopPropagation();
+    closeZoom();
+  });
+  if (lightbox) {
+    lightbox.addEventListener('click', function (e) {
+      if (e.target === lightbox || e.target === lightboxPhoto) closeZoom();
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeZoom();
   });
 
   var qtyWrap = document.querySelector('.cb-pdpx__qty');

@@ -1,6 +1,9 @@
 {{ header }}
-<div id="account-edit" class="container cb-apply">
-  <div id="content" class="col-12 cb-apply__shell">{{ content_top }}
+<div class="cb-buyer" id="account-edit">
+  {{ buyer_nav }}
+  <main class="cb-buyer__main cb-apply">
+    <a class="cb-buyer__back" href="{{ back }}">← Back to account</a>
+    <div class="cb-apply__shell">
     <div class="cb-apply__intro">
       <h1>{{ heading_title }}</h1>
       {% if intro %}<p>{{ intro }}</p>{% endif %}
@@ -196,7 +199,7 @@
 
       <div class="cb-apply__footer">
         <div class="cb-apply__actions">
-          <a href="{{ back }}" class="btn btn-light">{{ button_back }}</a>
+          <a href="{{ back }}" class="cb-buyer__back-btn">← Back</a>
           <button type="submit" class="btn btn-primary">{{ button_continue }}</button>
         </div>
       </div>
@@ -273,14 +276,13 @@
       </fieldset>
       <div class="cb-apply__footer">
         <div class="cb-apply__actions">
-          <a href="{{ back }}" class="btn btn-light">{{ button_back }}</a>
-          <button type="submit" class="btn btn-primary">{{ button_continue }}</button>
+          <a href="{{ back }}" class="cb-buyer__back-btn">← Back</a>
+          <button type="submit" class="cb-buyer__assets-cta">{{ button_continue }}</button>
         </div>
       </div>
     </form>
     {% endif %}
-
-    {{ content_bottom }}
-  </div>
+    </div>
+  </main>
 </div>
 {{ footer }}

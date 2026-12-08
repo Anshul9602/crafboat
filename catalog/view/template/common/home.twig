@@ -10,20 +10,29 @@
     {% elseif hero.poster %}
     <img class="cb-intro__poster" src="{{ hero.poster }}" alt="">
     {% endif %}
-    <div class="cb-intro__copy">
-      <div class="cb-intro__hello">Namaste from Jaipur ~</div>
-      <h1>Handmade for the shelves of 2027.</h1>
-      <div class="cb-intro__sub">Wholesale for independent stores around the world</div>
-    </div>
   </a>
+  <div class="cb-intro__copy">
+    <div class="cb-intro__hello">Namaste from Jaipur ~</div>
+    <h1>Handmade for the shelves of 2027.</h1>
+    <div class="cb-intro__sub">Wholesale for independent stores worldwide</div>
+    <p class="cb-intro__body">Hand-marbled, block-printed, embroidered and naturally dyed, by master artisans.</p>
+    {% if logged %}
+    <a class="cb-intro__cta" href="{{ shop }}">Shop the Edit</a>
+    {% else %}
+    <button type="button" class="cb-intro__cta" data-hello-open>Shop the Edit</button>
+    {% endif %}
+  </div>
 </section>
 
 <section class="cb-about-band" aria-label="About Craft Boat">
   <div class="cb-about-band__inner">
+    <img class="cb-about-band__logo" src="catalog/view/image/craftboat/logo.svg?v=about1" alt="" width="64" height="40">
     <img class="cb-about-band__mark" src="catalog/view/image/craftboat/hands-cupped.png?v=2" alt="Line drawing of two open hands" width="168" height="97">
     <div class="cb-about-band__copy">
       <div class="cb-about-band__lead">In a world of abundance and fast production, we aim to create a niche with pieces, slowly crafted by hand.</div>
+      <div class="cb-about-band__phone-lead">11 years of handmade objects for good homes and gentle living.</div>
       <p>Eleven years of crafting handmade objects for good homes and gentle living, designed and made in our studio in Jaipur.</p>
+      <div class="cb-about-band__phone-stats">600+ stores · 100% recycled cotton paper · 5.0 on Faire</div>
     </div>
     <div class="cb-about-band__stats">
       <div><strong>600+</strong><span>stores stock us worldwide</span></div>
@@ -162,6 +171,10 @@
     </button>
     {% endif %}
   </div>
+  <div class="cb-making__phone">
+    <h2>In the hands of master artisans.</h2>
+    <a href="#making">See how we make →</a>
+  </div>
 </section>
 
 {% if making.video %}
@@ -224,6 +237,11 @@
     <img class="cb-custom-band__art" src="catalog/view/image/craftboat/custome.webp" alt="Drawing of marbled magazine files, a tray and folders">
   </div>
 </section>
+{% if not logged %}
+<div class="cb-home-sticky" aria-label="Become a stockist">
+  <button type="button" class="cb-home-sticky__cta" data-hello-open>Become a stockist</button>
+</div>
+{% endif %}
 <script>
 (function () {
   function bindHScroll(trackId, prevId, nextId, minStep) {

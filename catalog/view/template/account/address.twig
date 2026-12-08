@@ -1,25 +1,17 @@
 {{ header }}
-<div id="account-address" class="container">
-  <ul class="breadcrumb">
-    {% for breadcrumb in breadcrumbs %}
-      <li class="breadcrumb-item"><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
-    {% endfor %}
-  </ul>
-  {% if success %}
-    <div class="alert alert-success alert-dismissible"><i class="fa-solid fa-circle-check"></i> {{ success }}</div>
-  {% endif %}
-  <div class="row">{{ column_left }}
-    <div id="content" class="col">{{ content_top }}
-      <div class="cb-addr-head">
-        <h1>{{ text_address_book }}</h1>
-        <div>
-          <a href="{{ back }}" class="btn btn-light">{{ button_back }}</a>
-          <a href="{{ add }}" class="btn btn-primary">{{ button_new_address }}</a>
-        </div>
-      </div>
-      <div id="address">{{ list }}</div>
-      {{ content_bottom }}</div>
-    {{ column_right }}</div>
+<div class="cb-buyer" id="account-address">
+  {{ buyer_nav }}
+  <main class="cb-buyer__main">
+    <a class="cb-buyer__back" href="{{ back }}">← Back to account</a>
+    {% if success %}
+    <div class="cb-buyer__flash">{{ success }}</div>
+    {% endif %}
+    <div class="cb-buyer__page-head cb-buyer__page-head--row">
+      <h1>{{ text_address_book }}</h1>
+      <a class="cb-buyer__assets-cta" href="{{ add }}">{{ button_new_address }}</a>
+    </div>
+    <div id="address" class="cb-buyer__panel">{{ list }}</div>
+  </main>
 </div>
 <script type="text/javascript"><!--
 $('#address').on('click', '.btn-danger', function(e) {
@@ -41,8 +33,6 @@ $('#address').on('click', '.btn-danger', function(e) {
             $(element).prop('disabled', false);
         },
         success: function(json) {
-            console.log(json);
-
             $('.alert-dismissible').remove();
 
             if (json['error']) {
@@ -51,7 +41,6 @@ $('#address').on('click', '.btn-danger', function(e) {
 
             if (json['success']) {
                 $('#address').before('<div class="alert alert-success alert-dismissible"><i class="fa-solid fa-circle-check"></i> ' + json['success'] + ' <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>');
-
                 $('#address').load('index.php?route=account/address.list&language={{ language }}&customer_token={{ customer_token }}');
             }
         },

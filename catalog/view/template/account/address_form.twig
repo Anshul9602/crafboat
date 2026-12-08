@@ -1,14 +1,12 @@
 {{ header }}
-<div id="account-address" class="container cb-apply">
-  <ul class="breadcrumb">
-    {% for breadcrumb in breadcrumbs %}
-      <li class="breadcrumb-item"><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
-    {% endfor %}
-  </ul>
-  <div class="row">{{ column_left }}
-    <div id="content" class="col">{{ content_top }}
-      <h1>{{ text_address }}</h1>
-      <form id="form-address" action="{{ save }}" method="post" data-oc-toggle="ajax">
+<div class="cb-buyer" id="account-address">
+  {{ buyer_nav }}
+  <main class="cb-buyer__main">
+      <a class="cb-buyer__back" href="{{ back }}">← Back to addresses</a>
+      <div class="cb-buyer__page-head">
+        <h1>{{ text_address }}</h1>
+      </div>
+      <form id="form-address" class="cb-buyer__card" action="{{ save }}" method="post" data-oc-toggle="ajax">
         <fieldset>
           <div class="row">
             <div class="col-md-6 mb-3 required">
@@ -197,17 +195,12 @@
           </div>
           </div>
         </fieldset>
-        <div class="row">
-          <div class="col">
-            <a href="{{ back }}" class="btn btn-light">{{ button_back }}</a>
-          </div>
-          <div class="col text-end">
-            <button type="submit" class="btn btn-primary">{{ button_continue }}</button>
-          </div>
+        <div class="cb-buyer__form-actions">
+          <a href="{{ back }}" class="cb-buyer__back-btn">← Back</a>
+          <button type="submit" class="cb-buyer__assets-cta">{{ button_continue }}</button>
         </div>
       </form>
-      {{ content_bottom }}</div>
-    {{ column_right }}</div>
+  </main>
 </div>
 <script type="text/javascript"><!--
 $('#input-country').on('change', function() {

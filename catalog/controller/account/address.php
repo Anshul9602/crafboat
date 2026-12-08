@@ -60,6 +60,7 @@ class Address extends \Opencart\System\Engine\Controller {
 		$data['column_right'] = $this->load->controller('common/column_right');
 		$data['content_top'] = $this->load->controller('common/content_top');
 		$data['content_bottom'] = $this->load->controller('common/content_bottom');
+		$data['buyer_nav'] = $this->load->controller('account/nav', ['section' => 'addresses']);
 		$data['footer'] = $this->load->controller('common/footer');
 		$data['header'] = $this->load->controller('common/header');
 
@@ -243,6 +244,7 @@ class Address extends \Opencart\System\Engine\Controller {
 		$data['default'] = $address_info ? (bool)$address_info['default'] : false;
 
 		$data['back'] = $this->url->link('account/address', 'language=' . $this->config->get('config_language') . '&customer_token=' . $this->session->data['customer_token']);
+		$data['buyer_nav'] = $this->load->controller('account/nav', ['section' => 'addresses']);
 
 		$data['language'] = $this->config->get('config_language');
 

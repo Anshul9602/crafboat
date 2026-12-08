@@ -83,7 +83,7 @@ class Footer extends \Opencart\System\Engine\Controller {
 		$data['ready_to_ship'] = $this->url->link('product/category', $lang . '&path=100_110');
 		$data['lab_link'] = $this->url->link('product/category', $lang . '&path=100_112');
 		$data['register'] = $this->url->link('common/home', $lang . '&hello=1');
-		$data['faq'] = $this->url->link('information/contact', $lang);
+		$data['faq'] = $this->url->link('information/faq', $lang);
 		$data['custom'] = $this->url->link('information/contact', $lang) . '#custom';
 		$data['faire'] = 'https://www.faire.com/brand/b_bda0f3a3';
 		$data['privacy'] = $data['gdpr'] ?: $this->url->link('information/information', $lang . '&information_id=3');

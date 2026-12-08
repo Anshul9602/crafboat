@@ -42,10 +42,11 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['bootstrap'] = 'catalog/view/stylesheet/bootstrap.css';
 		$data['icons'] = 'catalog/view/stylesheet/fonts/fontawesome/css/all.min.css';
 		$data['stylesheet'] = 'catalog/view/stylesheet/stylesheet.css';
-		$data['theme'] = 'catalog/view/stylesheet/craftboat.css?v=typeScale1';
+		$data['theme'] = 'catalog/view/stylesheet/craftboat.css?v=navFs1';
 		$route = (string)($this->request->get['route'] ?? '');
 		$data['account_page'] = str_starts_with($route, 'account/');
 		$data['cart_page'] = str_starts_with($route, 'checkout/cart');
+		$data['home_page'] = ($route === '' || $route === 'common/home');
 		$this->load->model('catalog/collection');
 		$menu_collections = $this->model_catalog_collection->getCollections();
 		$first_code = (string)($menu_collections[0]['code'] ?? '');
@@ -142,7 +143,7 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['register'] = $this->url->link('common/home', 'language=' . $this->config->get('config_language') . '&hello=1');
 		$data['wishlist'] = $this->url->link('account/wishlist', 'language=' . $this->config->get('config_language') . (isset($this->session->data['customer_token']) ? '&customer_token=' . $this->session->data['customer_token'] : ''));
 		$data['logged'] = $this->customer->isLogged();
-		$data['faq'] = $this->url->link('information/contact', 'language=' . $this->config->get('config_language'));
+		$data['faq'] = $this->url->link('information/faq', 'language=' . $this->config->get('config_language'));
 
 		if (!$this->customer->isLogged()) {
 			$data['login'] = $this->url->link('account/login', 'language=' . $this->config->get('config_language'));
@@ -208,6 +209,7 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['language'] = $this->load->controller('common/language');
 		$data['currency'] = $this->load->controller('common/currency');
 		$data['search_action'] = $this->url->link('common/search.redirect', 'language=' . $this->config->get('config_language'));
+		$data['search_suggest'] = $this->url->link('common/search.suggest', 'language=' . $this->config->get('config_language'));
 		$data['search'] = $this->request->get['search'] ?? '';
 		$data['cart_count'] = $this->cart->countProducts();
 		$data['saved_count'] = isset($this->session->data['wishlist']) ? count($this->session->data['wishlist']) : 0;

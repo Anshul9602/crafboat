@@ -1,65 +1,55 @@
 {{ header }}
-<div id="account-order" class="container">
-  <ul class="breadcrumb">
-    {% for breadcrumb in breadcrumbs %}
-      <li class="breadcrumb-item"><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
-    {% endfor %}
-  </ul>
-  <div class="row">{{ column_left }}
-    <div id="content" class="col">{{ content_top }}
-      <div class="cb-orders">
-        <div class="cb-orders__head">
-          <div>
-            <h1>{{ heading_title }}</h1>
-            <p class="cb-orders__lead">Track wholesale orders, shipments, and order details.</p>
-          </div>
-          <a href="{{ continue }}" class="cb-btn cb-btn--line">Back to account</a>
-        </div>
+<div class="cb-buyer" id="account-order">
+  {{ buyer_nav }}
+  <main class="cb-buyer__main">
+    <a class="cb-buyer__back" href="{{ continue }}">← Back to account</a>
+    <div class="cb-buyer__page-head">
+      <h1>{{ heading_title }}</h1>
+      <p class="cb-buyer__muted">Track wholesale orders, shipments, and order details.</p>
+    </div>
 
-        {% if orders %}
-          <div class="cb-orders__list">
-            {% for order in orders %}
-              <a class="cb-order-card" href="{{ order.view }}">
-                <div class="cb-order-card__media">
-                  {% if order.thumbs %}
-                    {% for thumb in order.thumbs %}
-                      <img src="{{ thumb }}" alt=""/>
-                    {% endfor %}
-                  {% else %}
-                    <span class="cb-order-card__placeholder"></span>
-                  {% endif %}
-                </div>
-                <div class="cb-order-card__main">
-                  <div class="cb-order-card__top">
-                    <strong class="cb-order-card__id">#{{ order.order_id }}</strong>
-                    <span class="cb-order-card__status cb-order-card__status--{{ order.status_class }}">{{ order.status }}</span>
-                  </div>
-                  <div class="cb-order-card__summary">{% if order.summary %}{{ order.summary }}{% else %}{{ order.product_total }} item{% if order.product_total != 1 %}s{% endif %}{% endif %}</div>
-                  <div class="cb-order-card__meta">
-                    <span>{{ order.date_added }}</span>
-                    <span>{{ order.product_total }} item{% if order.product_total != 1 %}s{% endif %}</span>
-                  </div>
-                </div>
-                <div class="cb-order-card__side">
-                  <strong>{{ order.total }}</strong>
-                  <span>View order <i class="cb-arrow" aria-hidden="true"></i></span>
-                </div>
-              </a>
+    {% if orders %}
+    <div class="cb-orders__list">
+      {% for order in orders %}
+      <a class="cb-order-card" href="{{ order.view }}">
+        <div class="cb-order-card__media">
+          {% if order.thumbs %}
+            {% for thumb in order.thumbs %}
+              <img src="{{ thumb }}" alt=""/>
             {% endfor %}
+          {% else %}
+            <span class="cb-order-card__placeholder"></span>
+          {% endif %}
+        </div>
+        <div class="cb-order-card__main">
+          <div class="cb-order-card__top">
+            <strong class="cb-order-card__id">#{{ order.order_id }}</strong>
+            <span class="cb-order-card__status cb-order-card__status--{{ order.status_class }}">{{ order.status }}</span>
           </div>
-          <div class="cb-orders__pager">
-            <div>{{ pagination }}</div>
-            <div>{{ results }}</div>
+          <div class="cb-order-card__summary">{% if order.summary %}{{ order.summary }}{% else %}{{ order.product_total }} item{% if order.product_total != 1 %}s{% endif %}{% endif %}</div>
+          <div class="cb-order-card__meta">
+            <span>{{ order.date_added }}</span>
+            <span>{{ order.product_total }} item{% if order.product_total != 1 %}s{% endif %}</span>
           </div>
-        {% else %}
-          <div class="cb-orders__empty">
-            <strong>No orders yet</strong>
-            <p>{{ text_no_results }}</p>
-            <a href="{{ continue }}" class="cb-btn cb-btn--black">Back to account</a>
-          </div>
-        {% endif %}
-      </div>
-      {{ content_bottom }}</div>
-    {{ column_right }}</div>
+        </div>
+        <div class="cb-order-card__side">
+          <strong>{{ order.total }}</strong>
+          <span>View order →</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="cb-buyer__pager">
+      <div>{{ pagination }}</div>
+      <div>{{ results }}</div>
+    </div>
+    {% else %}
+    <div class="cb-buyer__card">
+      <div class="cb-buyer__track-title">No orders yet</div>
+      <p class="cb-buyer__muted">{{ text_no_results }}</p>
+      <a class="cb-buyer__link" href="{{ continue }}">← Back to account</a>
+    </div>
+    {% endif %}
+  </main>
 </div>
 {{ footer }}

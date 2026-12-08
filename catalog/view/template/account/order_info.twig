@@ -1,17 +1,11 @@
 {{ header }}
-<div id="account-order" class="container">
-  <ul class="breadcrumb">
-    {% for breadcrumb in breadcrumbs %}
-      <li class="breadcrumb-item"><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
-    {% endfor %}
-  </ul>
-  <div class="row">
-    {{ column_left }}
-    <div id="content" class="col">
-      {{ content_top }}
+<div class="cb-buyer" id="account-order">
+  {{ buyer_nav }}
+  <main class="cb-buyer__main">
       <div class="cb-order">
         <div class="cb-order__head">
           <div>
+            <a href="{{ back }}" class="cb-buyer__back">← Back to account</a>
             <a href="{{ continue }}" class="cb-order__back">← Back to orders</a>
             <h1>Order #{{ order_id }}</h1>
             <div class="cb-order__meta">
@@ -144,10 +138,7 @@
           <div id="history" class="cb-order__history">{{ history }}</div>
         </div>
       </div>
-      {{ content_bottom }}
-    </div>
-    {{ column_right }}
-  </div>
+  </main>
 </div>
 <script type="text/javascript"><!--
 $('form').on('submit', function(e) {

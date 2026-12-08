@@ -168,15 +168,173 @@
 {{ cookie }}
 <script src="{{ bootstrap }}" type="text/javascript"></script>
 <script>
+(function () {
+  var toggle = document.querySelector('[data-search-toggle]');
+  var header = document.querySelector('.cb-header');
+  if (toggle && header) {
+    toggle.addEventListener('click', function () {
+      var on = header.classList.toggle('is-search');
+      toggle.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) {
+        var input = header.querySelector('.cb-search input');
+        if (input) input.focus();
+      }
+    });
+  }
+})();
+
+(function () {
+  var form = document.querySelector('[data-search-form]');
+  if (!form) return;
+  var input = form.querySelector('input[type="search"]');
+  var panel = form.querySelector('[data-suggest-url]');
+  var backdrop = document.querySelector('[data-search-close]');
+  if (!input || !panel) return;
+
+  var url = panel.getAttribute('data-suggest-url') || '';
+  var timer = 0;
+  var ctrl = null;
+  var lastQ = '';
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  function highlight(label, query) {
+    var text = String(label || '');
+    var q = String(query || '').trim();
+    if (!q) return escapeHtml(text);
+    var lower = text.toLowerCase();
+    var needle = q.toLowerCase();
+    var idx = lower.indexOf(needle);
+    if (idx < 0) return escapeHtml(text);
+    return escapeHtml(text.slice(0, idx)) + '<strong>' + escapeHtml(text.slice(idx, idx + q.length)) + '</strong>' + escapeHtml(text.slice(idx + q.length));
+  }
+
+  function closeSuggest() {
+    panel.hidden = true;
+    panel.innerHTML = '';
+    form.classList.remove('is-open');
+    document.body.classList.remove('cb-search-open');
+    if (backdrop) backdrop.hidden = true;
+  }
+
+  function openSuggest() {
+    form.classList.add('is-open');
+    document.body.classList.add('cb-search-open');
+    if (backdrop) backdrop.hidden = false;
+  }
+
+  function render(data) {
+    var q = data.query || input.value || '';
+    var parts = [];
+
+    if (data.suggestions && data.suggestions.length) {
+      parts.push('<div class="cb-search__block"><div class="cb-search__heading">Suggestions</div>' +
+        data.suggestions.map(function (item) {
+          return '<a href="' + escapeHtml(item.href) + '">' + highlight(item.label, q) + '</a>';
+        }).join('') + '</div>');
+    }
+
+    if (data.products && data.products.length) {
+      parts.push('<div class="cb-search__block cb-search__block--products"><div class="cb-search__heading">Products</div>' +
+        data.products.map(function (item) {
+          return '<a class="cb-search__product" href="' + escapeHtml(item.href) + '">' +
+            '<span class="cb-search__thumb"><img src="' + escapeHtml(item.image) + '" alt=""></span>' +
+            '<span><span class="cb-search__pname">' + escapeHtml(item.name) + '</span>' +
+            '<span class="cb-search__pmeta">' + escapeHtml(item.meta || '') + '</span></span></a>';
+        }).join('') +
+        '<a class="cb-search__all" href="' + escapeHtml(data.results_url) + '">See all ' + (data.total || data.products.length) + ' results for “' + escapeHtml(q) + '” →</a></div>');
+    } else if (q.length >= 2) {
+      parts.push('<div class="cb-search__block cb-search__block--products"><div class="cb-search__heading">Products</div>' +
+        '<div class="cb-search__pmeta">No products match “' + escapeHtml(q) + '”.</div>' +
+        '<a class="cb-search__all" href="' + escapeHtml(data.results_url) + '">Search the catalogue →</a></div>');
+    }
+
+    if (data.popular && data.popular.length) {
+      parts.push('<div class="cb-search__block cb-search__block--popular"><div class="cb-search__heading">Popular with stockists</div>' +
+        '<div class="cb-search__chips">' + data.popular.map(function (item) {
+          return '<a class="cb-search__chip" href="' + escapeHtml(item.href) + '">' + escapeHtml(item.label) + '</a>';
+        }).join('') + '</div></div>');
+    }
+
+    panel.innerHTML = parts.join('');
+    panel.hidden = !parts.length;
+    if (parts.length) openSuggest();
+    else closeSuggest();
+  }
+
+  function fetchSuggest(q) {
+    if (!url || q.length < 2) {
+      closeSuggest();
+      return;
+    }
+    if (ctrl) ctrl.abort();
+    ctrl = new AbortController();
+    var sep = url.indexOf('?') >= 0 ? '&' : '?';
+    fetch(url + sep + 'search=' + encodeURIComponent(q), {
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+      signal: ctrl.signal
+    }).then(function (res) { return res.json(); }).then(function (data) {
+      if ((input.value || '').trim() !== q) return;
+      lastQ = q;
+      render(data || {});
+    }).catch(function () {});
+  }
+
+  input.addEventListener('input', function () {
+    var q = (input.value || '').trim();
+    window.clearTimeout(timer);
+    if (q.length < 2) {
+      closeSuggest();
+      return;
+    }
+    timer = window.setTimeout(function () { fetchSuggest(q); }, 180);
+  });
+
+  input.addEventListener('focus', function () {
+    var q = (input.value || '').trim();
+    if (q.length >= 2) {
+      if (panel.innerHTML && lastQ === q) {
+        panel.hidden = false;
+        openSuggest();
+      } else {
+        fetchSuggest(q);
+      }
+    }
+  });
+
+  if (backdrop) {
+    backdrop.addEventListener('click', function () {
+      closeSuggest();
+      if (header) header.classList.remove('is-search');
+    });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSuggest();
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!form.contains(e.target) && !(backdrop && backdrop === e.target)) {
+      if (!panel.hidden) closeSuggest();
+    }
+  });
+})();
+
 window.cbSetCartCount = function (units) {
   var n = parseInt(units, 10);
   if (isNaN(n) || n < 0) n = 0;
-  var btn = document.querySelector('.cb-tools__cart');
-  if (!btn) return;
-  btn.setAttribute('data-cart-count', String(n));
-  btn.setAttribute('aria-label', 'Cart ' + n + ' item' + (n === 1 ? '' : 's'));
-  var text = btn.querySelector('.cb-tools__cart-text');
-  if (text) text.textContent = 'Cart · ' + n + ' item' + (n === 1 ? '' : 's');
+  var label = 'Cart ' + n + ' item' + (n === 1 ? '' : 's');
+  var copy = 'Cart · ' + n + ' item' + (n === 1 ? '' : 's');
+  document.querySelectorAll('.cb-tools__cart, .cb-nav__cart').forEach(function (btn) {
+    btn.setAttribute('data-cart-count', String(n));
+    btn.setAttribute('aria-label', label);
+    var text = btn.querySelector('.cb-tools__cart-text');
+    if (text) text.textContent = copy;
+  });
 };
 
 (function () {

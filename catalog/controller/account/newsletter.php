@@ -48,6 +48,7 @@ class Newsletter extends \Opencart\System\Engine\Controller {
 		$data['column_right'] = $this->load->controller('common/column_right');
 		$data['content_top'] = $this->load->controller('common/content_top');
 		$data['content_bottom'] = $this->load->controller('common/content_bottom');
+		$data['buyer_nav'] = $this->load->controller('account/nav', ['section' => 'store']);
 		$data['footer'] = $this->load->controller('common/footer');
 		$data['header'] = $this->load->controller('common/header');
 

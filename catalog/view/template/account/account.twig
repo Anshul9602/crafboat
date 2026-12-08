@@ -1,106 +1,109 @@
 {{ header }}
-<div id="account-account" class="container">
-  <ul class="breadcrumb">
-    {% for breadcrumb in breadcrumbs %}
-      <li class="breadcrumb-item"><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
-    {% endfor %}
-  </ul>
+<div class="cb-buyer" id="account-account">
   {% if success %}
-    <div class="alert alert-success alert-dismissible"><i class="fa-solid fa-circle-check"></i> {{ success }}</div>
+  <div class="cb-buyer__flash">{{ success }}</div>
   {% endif %}
-  <div class="row">{{ column_left }}
-    <div id="content" class="col">{{ content_top }}
-      <h1>Your wholesale account</h1>
-      <div class="cb-acct-tiles">
-        <a class="cb-acct-tile" href="{{ wishlist }}">
-          <span class="cb-acct-tile__icon"><i class="fa-regular fa-heart"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Wishlist</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        <a class="cb-acct-tile" href="{{ address }}">
-          <span class="cb-acct-tile__icon"><i class="fa-solid fa-location-dot"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Address book</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        <a class="cb-acct-tile" href="{{ password }}">
-          <span class="cb-acct-tile__icon"><i class="fa-solid fa-lock"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Password</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        <a class="cb-acct-tile" href="{{ order }}">
-          <span class="cb-acct-tile__icon"><i class="fa-solid fa-box"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Orders</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        <a class="cb-acct-tile" href="{{ message }}">
-          <span class="cb-acct-tile__icon"><i class="fa-regular fa-comment"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Messages{% if message_unread %} ({{ message_unread }}){% endif %}</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        <a class="cb-acct-tile" href="{{ download }}">
-          <span class="cb-acct-tile__icon"><i class="fa-solid fa-download"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Downloads</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        <a class="cb-acct-tile" href="{{ return }}">
-          <span class="cb-acct-tile__icon"><i class="fa-solid fa-rotate-left"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Returns</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        <a class="cb-acct-tile" href="{{ newsletter }}">
-          <span class="cb-acct-tile__icon"><i class="fa-regular fa-envelope"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Newsletter</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        <a class="cb-acct-tile" href="{{ edit }}">
-          <span class="cb-acct-tile__icon"><i class="fa-regular fa-user"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Account</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        <a class="cb-acct-tile" href="{{ payment_method }}">
-          <span class="cb-acct-tile__icon"><i class="fa-regular fa-credit-card"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Payment methods</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        <a class="cb-acct-tile" href="{{ subscription }}">
-          <span class="cb-acct-tile__icon"><i class="fa-solid fa-repeat"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Subscriptions</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        <a class="cb-acct-tile" href="{{ transaction }}">
-          <span class="cb-acct-tile__icon"><i class="fa-solid fa-receipt"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Transactions</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        {% if reward %}
-        <a class="cb-acct-tile" href="{{ reward }}">
-          <span class="cb-acct-tile__icon"><i class="fa-regular fa-star"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Reward points</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
+
+  {{ buyer_nav }}
+
+  <main class="cb-buyer__main">
+    <header class="cb-buyer__hello">
+      <div class="cb-buyer__script">good to see you again ~</div>
+      <h1>Hello, {{ firstname }}</h1>
+    </header>
+
+    {% if latest_order %}
+    <section class="cb-buyer__card cb-buyer__track">
+      <div class="cb-buyer__track-top">
+        <div>
+          <div class="cb-buyer__track-title">Order #{{ latest_order.number }} · {{ latest_order.pieces }} piece{% if latest_order.pieces != 1 %}s{% endif %}</div>
+          <div class="cb-buyer__muted">Placed {{ latest_order.date }}{% if latest_order.payment %} · {{ latest_order.payment }}{% endif %}</div>
+        </div>
+        <a class="cb-buyer__link" href="{{ latest_order.href }}">Track parcel →</a>
+      </div>
+      <div class="cb-buyer__steps">
+        {% for step in latest_order.steps %}
+        <div class="{% if step.done %}is-done{% endif %}">
+          <div class="cb-buyer__step-bar"></div>
+          <div class="cb-buyer__step-label">{{ step.label }}</div>
+          {% if step.note %}<div class="cb-buyer__step-note">{{ step.note }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% else %}
+    <section class="cb-buyer__card cb-buyer__track">
+      <div class="cb-buyer__track-top">
+        <div>
+          <div class="cb-buyer__track-title">No orders yet</div>
+          <div class="cb-buyer__muted">When you place your first wholesale order, tracking will show here.</div>
+        </div>
+        <a class="cb-buyer__link" href="{{ continue }}">Shop the catalogue →</a>
+      </div>
+    </section>
+    {% endif %}
+
+    <div class="cb-buyer__stats">
+      <section class="cb-buyer__card">
+        <div class="cb-buyer__muted">Your orders this year</div>
+        <div class="cb-buyer__stat">{{ year.orders }} order{% if year.orders != 1 %}s{% endif %}</div>
+        <div>{{ year.total }} in total · {{ year.pieces }} pieces</div>
+        <a class="cb-buyer__link" href="{{ transaction }}">See invoices</a>
+      </section>
+      <section class="cb-buyer__card">
+        <div class="cb-buyer__muted">Your store</div>
+        <div class="cb-buyer__store">{{ store.name }}</div>
+        <div>{% if store.type %}{{ store.type }}{% endif %}{% if store.type and store.place %} · {% endif %}{% if store.place %}{{ store.place }}{% endif %}</div>
+        {% if store.tax_ok %}
+        <div class="cb-buyer__ok">Tax ID on file ✓</div>
+        {% else %}
+        <a class="cb-buyer__link" href="{{ edit }}">Add tax ID</a>
         {% endif %}
-        {% if affiliate %}
-        <a class="cb-acct-tile" href="{{ affiliate }}">
-          <span class="cb-acct-tile__icon"><i class="fa-solid fa-user-plus"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Affiliate</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        {% if tracking %}
-        <a class="cb-acct-tile" href="{{ tracking }}">
-          <span class="cb-acct-tile__icon"><i class="fa-solid fa-link"></i></span>
-          <span class="cb-acct-tile__copy"><strong>Tracking</strong></span>
-          <span class="cb-acct-tile__go" aria-hidden="true">→</span>
-        </a>
-        {% endif %}
+      </section>
+      <section class="cb-buyer__card cb-buyer__card--studio">
+        <div class="cb-buyer__muted">Your studio contact</div>
+        <div class="cb-buyer__store">{{ studio.name }}</div>
+        <div class="cb-buyer__studio-note">{{ studio.note }}</div>
+        <a class="cb-buyer__link" href="{{ message }}">Send a message</a>
+      </section>
+    </div>
+
+    <section class="cb-buyer__reorder" id="reorder">
+      <div class="cb-buyer__reorder-head">
+        <h2>Reorder Your Bestsellers</h2>
+        {% if reorders %}
+        <a class="cb-buyer__link" href="{{ order }}">Reorder all →</a>
         {% endif %}
       </div>
-      <h2 class="cb-acct-kicker">Quick actions</h2>
-      <div class="cb-acct-actions">
-        <a class="cb-acct-action" href="{{ logout }}"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Logout</span></a>
-        <a class="cb-acct-action" href="{{ order }}"><i class="fa-solid fa-magnifying-glass"></i><span>Track order</span></a>
-        <a class="cb-acct-action" href="{{ continue }}"><i class="fa-solid fa-bag-shopping"></i><span>Continue shopping</span></a>
+      {% if reorders %}
+      <div class="cb-buyer__reorder-grid">
+        {% for item in reorders %}
+        <article class="cb-buyer__reorder-card">
+          <a class="cb-buyer__reorder-media" href="{{ item.href }}">
+            <img src="{{ item.image }}" alt="">
+          </a>
+          <a class="cb-buyer__reorder-name" href="{{ item.href }}">{{ item.name }}</a>
+          <div class="cb-buyer__muted">Last ordered {{ item.quantity }} · {{ item.date }}</div>
+          <form action="{{ cart_add }}" method="post" data-oc-toggle="ajax">
+            <input type="hidden" name="product_id" value="{{ item.product_id }}">
+            <input type="hidden" name="quantity" value="{{ item.quantity }}">
+            <button type="submit">Add {{ item.quantity }} again</button>
+          </form>
+        </article>
+        {% endfor %}
       </div>
-      {{ content_bottom }}</div>
-    {{ column_right }}</div>
+      {% else %}
+      <p class="cb-buyer__muted">Your most-ordered pieces will appear here after you place a few orders.</p>
+      {% endif %}
+    </section>
+
+    <section class="cb-buyer__assets">
+      <div>
+        <div class="cb-buyer__assets-title">For your shop floor and Instagram</div>
+        <div class="cb-buyer__muted">Current line sheet (PDF) · product photos · artisan shelf cards. Each file carries your store name.</div>
+      </div>
+      <a class="cb-buyer__assets-cta" href="{{ download }}">Download the latest line sheet</a>
+    </section>
+  </main>
 </div>
 {{ footer }}

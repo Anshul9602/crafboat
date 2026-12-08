@@ -1,0 +1,64 @@
+{{ header }}
+<div class="cb-faq" id="information-faq">
+  <aside class="cb-faq__aside">
+    <div class="cb-faq__script">ask us anything ~</div>
+    <h1>Questions from Stockists</h1>
+    <label class="cb-faq__search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2F3133" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input type="search" data-faq-search placeholder="Search questions" aria-label="Search questions" autocomplete="off">
+    </label>
+    <nav class="cb-faq__topics" aria-label="FAQ topics">
+      {% for topic in topics %}
+      <a href="#{{ topic.id }}">{{ topic.label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="cb-faq__studio">
+      <img src="{{ studio_logo }}" alt="" width="48" height="48">
+      <div class="cb-faq__studio-title">Still wondering?</div>
+      <div class="cb-faq__studio-copy">Write to our studio in Jaipur. A real person replies within one working day.</div>
+      <a href="{{ message }}">Message the studio →</a>
+    </div>
+  </aside>
+
+  <main class="cb-faq__main">
+    {% for section in sections %}
+    <section class="cb-faq__section" id="{{ section.id }}" data-faq-section>
+      <h2>{{ section.title }}</h2>
+      {% for item in section.items %}
+      <details class="cb-faq__item" data-faq-item{% if loop.first %} open{% endif %}>
+        <summary data-faq-q>{{ item.q }}</summary>
+        <p data-faq-a>{{ item.a }}</p>
+      </details>
+      {% endfor %}
+    </section>
+    {% endfor %}
+    <p class="cb-faq__empty" data-faq-empty hidden>No questions match that search.</p>
+  </main>
+</div>
+<script>
+(function () {
+  var input = document.querySelector('[data-faq-search]');
+  var empty = document.querySelector('[data-faq-empty]');
+  if (!input) return;
+
+  function filter() {
+    var q = (input.value || '').trim().toLowerCase();
+    var any = false;
+    document.querySelectorAll('[data-faq-section]').forEach(function (section) {
+      var showSection = false;
+      section.querySelectorAll('[data-faq-item]').forEach(function (item) {
+        var text = ((item.querySelector('[data-faq-q]') || {}).textContent || '') + ' ' + ((item.querySelector('[data-faq-a]') || {}).textContent || '');
+        var on = !q || text.toLowerCase().indexOf(q) !== -1;
+        item.hidden = !on;
+        if (on) showSection = true;
+      });
+      section.hidden = !showSection;
+      if (showSection) any = true;
+    });
+    if (empty) empty.hidden = any;
+  }
+
+  input.addEventListener('input', filter);
+})();
+</script>
+{{ footer }}

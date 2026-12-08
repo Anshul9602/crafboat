@@ -18,26 +18,30 @@
   {% for script in scripts %}<script src="{{ script.href }}" type="text/javascript"></script>{% endfor %}
   {% for analytic in analytics %}{{ analytic }}{% endfor %}
 </head>
-<body class="cb{% if account_page %} cb-acct{% endif %}{% if cart_page %} cb-cart{% endif %}">
+<body class="cb{% if account_page %} cb-acct{% endif %}{% if cart_page %} cb-cart{% endif %}{% if home_page %} cb-home{% endif %}">
 <div id="container">
   <div id="alert"></div>
   <div class="cb-topbar" role="note">
     <span class="cb-topbar__label">Wholesale only</span>
     <span class="cb-topbar__sep" aria-hidden="true">✦</span>
     <span class="cb-topbar__script">handmade in small batches, one of a kind ~</span>
+    <a class="cb-topbar__new" href="{{ nav.new }}">New In</a>
   </div>
   <div class="cb-bar">
   <header class="cb-header">
+    <button type="button" class="cb-menu" data-nav-toggle aria-expanded="false" aria-controls="cb-nav" aria-label="Menu"><span></span></button>
     <a class="cb-logo" href="{{ home }}" aria-label="Craft Boat home">
       <img src="catalog/view/image/craftboat/logo.svg?v=hdr2" alt="{{ name|default('Craft Boat') }}">
       <span class="cb-logo__tag">Custom design, artisan made<br>for good home &amp; gentle living</span>
     </a>
-    <form class="cb-search" action="{{ search_action }}" method="post">
+    <form class="cb-search" action="{{ search_action }}" method="post" data-search-form autocomplete="off">
       <label class="cb-search__field">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2F3133" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-        <input type="search" name="search" value="{{ search }}" placeholder="Search trays, lamps, notebooks, a colour…" aria-label="Search">
+        <input type="search" name="search" value="{{ search }}" placeholder="Search trays, lamps, notebooks, a colour…" aria-label="Search" aria-autocomplete="list" aria-controls="cb-search-suggest" autocomplete="off">
       </label>
+      <div class="cb-search__suggest" id="cb-search-suggest" role="listbox" hidden data-suggest-url="{{ search_suggest }}"></div>
     </form>
+    <button type="button" class="cb-search-backdrop" data-search-close hidden aria-label="Close search"></button>
     <div class="cb-tools">
       <a href="{{ faq }}">FAQ</a>
       {% if not logged %}
@@ -47,12 +51,22 @@
         <a href="{{ account }}">Account</a>
         <button type="button" class="cb-tools__cart" data-cart-open data-cart-url="{{ cart_drawer }}" data-cart-count="{{ cart_count }}" aria-label="Cart {{ cart_count }} item{% if cart_count != 1 %}s{% endif %}"><span class="cb-tools__cart-text">Cart · {{ cart_count }} item{% if cart_count != 1 %}s{% endif %}</span></button>
       {% endif %}
-      <button type="button" class="cb-menu" data-nav-toggle aria-expanded="false" aria-controls="cb-nav" aria-label="Menu"><span></span></button>
+      <button type="button" class="cb-search-toggle" data-search-toggle aria-label="Search" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F3133" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      </button>
     </div>
   </header>
   <button type="button" class="cb-nav-backdrop" data-nav-close aria-label="Close menu"></button>
   <nav class="cb-nav" id="cb-nav" aria-label="Main">
     <button type="button" class="cb-nav__close" data-nav-close aria-label="Close menu"><span></span></button>
+    <div class="cb-nav__actions">
+      {% if logged %}
+      <a class="cb-nav__account" href="{{ account }}">Account</a>
+      <button type="button" class="cb-nav__cart" data-cart-open data-cart-url="{{ cart_drawer }}" data-cart-count="{{ cart_count }}" aria-label="Cart {{ cart_count }} item{% if cart_count != 1 %}s{% endif %}"><span class="cb-tools__cart-text">Cart · {{ cart_count }} item{% if cart_count != 1 %}s{% endif %}</span></button>
+      {% else %}
+      <a class="cb-nav__account" href="{{ login }}">Sign in</a>
+      {% endif %}
+    </div>
     <a class="cb-nav__accent" href="{{ nav.new }}">New In</a>
     <div class="cb-nav__item" data-mega="shop">
       <button type="button" class="cb-nav__btn" data-mega-toggle aria-expanded="false">

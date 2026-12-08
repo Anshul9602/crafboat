@@ -1,0 +1,14 @@
+<nav class="cb-buyer__nav" aria-label="Account">
+  <a{% if section == 'overview' %} class="is-on"{% endif %} href="{{ account }}">Overview</a>
+  <a{% if section == 'orders' %} class="is-on"{% endif %} href="{{ order }}">Orders &amp; tracking</a>
+  <a href="{{ order }}#reorder">Reorder</a>
+  <a{% if section == 'wishlist' %} class="is-on"{% endif %} href="{{ wishlist }}">Saved lists</a>
+  <a{% if section == 'payments' %} class="is-on"{% endif %} href="{{ payment_method }}">Payments</a>
+  <a{% if section == 'invoices' %} class="is-on"{% endif %} href="{{ transaction }}">Invoices</a>
+  <a{% if section == 'downloads' %} class="is-on"{% endif %} href="{{ download }}">Photos &amp; line sheets</a>
+  <a{% if section == 'messages' %} class="is-on"{% endif %} href="{{ message }}">Messages with the studio{% if message_unread %} ({{ message_unread }}){% endif %}</a>
+  <a{% if section == 'store' %} class="is-on"{% endif %} href="{{ edit }}">Store details &amp; tax ID</a>
+  <a{% if section == 'addresses' %} class="is-on"{% endif %} href="{{ address }}">Addresses</a>
+  <a{% if section == 'password' %} class="is-on"{% endif %} href="{{ password }}">Password</a>
+  <a class="is-muted" href="{{ logout }}">Sign out</a>
+</nav>
