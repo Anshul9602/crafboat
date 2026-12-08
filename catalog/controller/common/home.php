@@ -71,28 +71,29 @@ class Home extends \Opencart\System\Engine\Controller {
 				'num'   => '01',
 				'title' => 'Create a wholesale account',
 				'copy'  => 'Share a few details about your store to view wholesale pricing.',
-				'image' => 'catalog/view/image/craftboat/how-01-account.svg?v=life2'
+				'image' => 'catalog/view/image/craftboat/how-01-account.png?v=howArt2'
 			],
 			[
 				'num'   => '02',
 				'title' => 'Opening order minimum $500',
 				'copy'  => 'Reorder minimum $250. Pieces may be combined across categories and collections.',
-				'image' => 'catalog/view/image/craftboat/how-02-order.svg?v=life2'
+				'image' => 'catalog/view/image/craftboat/how-02-order.png?v=howArt2'
 			],
 			[
 				'num'   => '03',
 				'title' => 'Secure payment',
 				'copy'  => 'Visa, Mastercard and American Express, charged in US dollars at checkout.',
-				'image' => 'catalog/view/image/craftboat/how-03-pay.svg?v=life2'
+				'image' => 'catalog/view/image/craftboat/how-03-pay.png?v=howArt2'
 			],
 			[
 				'num'   => '04',
 				'title' => 'Lead time 3–12 days',
 				'copy'  => 'Each piece shows its lead time on the product page, so you can plan your delivery.',
-				'image' => 'catalog/view/image/craftboat/how-04-lead.svg?v=life2'
+				'image' => 'catalog/view/image/craftboat/how-04-lead.png?v=howArt2'
 			]
 		];
 		$data['logged'] = $this->customer->isLogged();
+		$data['contact'] = $this->url->link('information/contact', 'language=' . $language);
 		$data['register_login'] = $this->url->link('account/register', 'language=' . $language . '&account=login');
 		$data['lead'] = $this->url->link('account/register.lead', 'language=' . $language);
 		$data['lead_asset'] = 'image/catalog/craftboat/landing/';

@@ -262,6 +262,15 @@ class Banner extends \Opencart\System\Engine\Controller {
 					$mobile_thumb = 'no_image.png';
 				}
 
+				$video = (string)($value['video'] ?? '');
+				$video_file = html_entity_decode($video, ENT_QUOTES, 'UTF-8');
+
+				if ($video !== '' && !is_file(DIR_IMAGE . $video_file) && !(defined('DIR_OPENCART') && is_file(DIR_OPENCART . $video_file))) {
+					$video = '';
+				}
+
+				$video_thumb = 'no_image.png';
+
 				$data['banner_images'][$language_id][] = [
 					'title'        => $value['title'],
 					'link'         => $value['link'],
@@ -269,7 +278,8 @@ class Banner extends \Opencart\System\Engine\Controller {
 					'thumb'        => $this->model_tool_image->resize($thumb, $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height')),
 					'mobile_image' => $mobile_image,
 					'mobile_thumb' => $this->model_tool_image->resize($mobile_thumb, $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height')),
-					'video'        => (string)($value['video'] ?? ''),
+					'video'        => $video,
+					'video_thumb'  => $this->model_tool_image->resize($video_thumb, $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height')),
 					'sort_order'   => $value['sort_order']
 				];
 			}

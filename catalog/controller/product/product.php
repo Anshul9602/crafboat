@@ -454,7 +454,32 @@ class Product extends \Opencart\System\Engine\Controller {
 			$made = in_array('made', $tag_names, true);
 			$data['badge'] = in_array('bestseller', $tag_names, true) ? 'BESTSELLER' : (in_array('new', $tag_names, true) ? 'NEW IN' : ($made ? 'MADE TO ORDER' : 'READY TO SHIP'));
 			$data['collection_name'] = $product_info['location'];
-			$data['category_name'] = $product_info['meta_keyword'];
+			$data['category_name'] = trim((string)$product_info['meta_keyword']);
+			$data['category_href'] = '';
+			$product_categories = $this->model_catalog_product->getCategories($product_id);
+
+			if ($product_categories) {
+				$crumb_category = $this->model_catalog_category->getCategory((int)$product_categories[0]['category_id']);
+
+				if ($crumb_category) {
+					if ($data['category_name'] === '') {
+						$data['category_name'] = $crumb_category['name'];
+					}
+
+					$data['category_href'] = $this->url->link('product/category', 'language=' . $this->config->get('config_language') . '&path=' . (int)$crumb_category['category_id']);
+				}
+			}
+
+			// Prefer category crumb (second-to-last; last breadcrumb is the product itself).
+			if (count($data['breadcrumbs']) > 2) {
+				$crumb = $data['breadcrumbs'][count($data['breadcrumbs']) - 2];
+
+				if (!empty($crumb['text']) && !empty($crumb['href']) && $crumb['text'] !== $product_info['name']) {
+					$data['category_name'] = $crumb['text'];
+					$data['category_href'] = $crumb['href'];
+				}
+			}
+
 			$data['summary'] = trim(strip_tags(html_entity_decode($product_info['description'], ENT_QUOTES, 'UTF-8')));
 			$data['ship'] = $made ? 'Made to order · ships in 10–12 days' : 'Ready to ship · leaves Jaipur in 3–5 days';
 			$data['ship_wait'] = $made;

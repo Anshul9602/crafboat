@@ -1,7 +1,7 @@
 {{ header }}
 <nav class="cb-pdpx__crumb" aria-label="Breadcrumb">
   <a href="{{ home }}">Home</a>
-  {% if collection_name %}<span>/</span><a href="{{ collection_href }}">{{ collection_name }}</a>{% endif %}
+  {% if category_name %}<span>/</span><a href="{{ category_href|default(collection_href) }}">{{ category_name }}</a>{% elseif collection_name %}<span>/</span><a href="{{ collection_href }}">{{ collection_name }}</a>{% endif %}
   <span>/</span><span>{{ heading_title }}</span>
 </nav>
 
@@ -136,12 +136,14 @@
 </section>
 
 <section class="cb-pdpx-artisan">
-  <img src="{{ artisan_image }}" alt="Artisan at work in the Craft Boat studio">
-  <div>
-    <p class="cb-pdpx-artisan__script">from the hands of ~</p>
-    <h2>{{ artisan_name }}, {{ artisan_years }}</h2>
-    <p>{{ artisan_bio|slice(0, 220) }}{% if artisan_bio|length > 220 %}…{% endif %}</p>
-    <a href="{{ shelf_card }}">Download the shelf card (PDF)</a>
+  <div class="cb-pdpx-artisan__inner">
+    <img src="{{ artisan_image }}" alt="Artisan at work in the Craft Boat studio">
+    <div>
+      <p class="cb-pdpx-artisan__script">from the hands of ~</p>
+      <h2>{{ artisan_name }}, {{ artisan_years }}</h2>
+      <p>{{ artisan_bio|slice(0, 220) }}{% if artisan_bio|length > 220 %}…{% endif %}</p>
+      <a href="{{ shelf_card }}">Download the shelf card (PDF)</a>
+    </div>
   </div>
 </section>
 

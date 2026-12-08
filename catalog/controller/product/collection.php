@@ -126,7 +126,9 @@ class Collection extends \Opencart\System\Engine\Controller {
 		$data['cart_add'] = $this->url->link('checkout/cart.add', 'language=' . $language);
 		$data['contact'] = $this->url->link('information/contact', 'language=' . $language);
 		$data['can_buy'] = $this->model_account_trade->hasTradeRole();
-		$data['trade_layout'] = $data['can_buy'];
+		$data['trade_layout'] = true;
+		$data['logged'] = $this->customer->isLogged();
+		$data['login'] = $this->url->link('account/login', 'language=' . $this->config->get('config_language'));
 		$data['language'] = $language;
 		$data['breadcrumb_home'] = $this->url->link('common/home', 'language=' . $language);
 		$data['heading_title'] = $collection['name'];

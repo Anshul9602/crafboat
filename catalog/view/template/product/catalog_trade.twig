@@ -1,9 +1,13 @@
 <div class="cb-trade-status">
   <div class="cb-trade-status__inner">
-    {% if order_remaining > 0 %}
-    <span><strong>{{ order_remaining_f }} more</strong> to reach your {{ order_minimum_f }} minimum</span>
+    {% if can_buy %}
+      {% if order_remaining > 0 %}
+      <span><strong>{{ order_remaining_f }} more</strong> to reach your {{ order_minimum_f }} minimum</span>
+      {% else %}
+      <span><strong>Opening minimum met</strong> — you can check out when ready</span>
+      {% endif %}
     {% else %}
-    <span><strong>Opening minimum met</strong> — you can check out when ready</span>
+      <span><strong>Wholesale catalogue</strong> — sign in to add pieces and see your opening minimum</span>
     {% endif %}
     <span>{{ status_handmade }}</span>
     <span>{{ status_ready }}</span>
@@ -29,17 +33,17 @@
       {% for craft in filter_crafts %}
       <label class="cb-trade__check">
         <input type="checkbox" data-filter="craft" value="{{ craft.key }}">
-        <span>{{ craft.label }} <em>({{ craft.count }})</em></span>
+        <span>{{ craft.label }}</span>
       </label>
       {% endfor %}
     </div>
     {% endif %}
     {% if filter_colors %}
-    <div class="cb-trade__group">
+    <div class="cb-trade__group cb-trade__group--swatches">
       <div class="cb-trade__label">Curated Collection</div>
       <div class="cb-trade__swatches">
-        {% for color in filter_colors %}
-        <button type="button" class="cb-trade__dot" data-filter-color="{{ color.name|lower }}" aria-label="{{ color.name }} ({{ color.count }})" title="{{ color.name }} ({{ color.count }})" style="background:{{ color.bg }}"></button>
+        {% for color in filter_colors|slice(0, 6) %}
+        <button type="button" class="cb-trade__dot" data-filter-color="{{ color.name|lower }}" aria-label="{{ color.name }}" title="{{ color.name }}" style="background:{{ color.bg }}"></button>
         {% endfor %}
       </div>
     </div>
@@ -61,7 +65,7 @@
       {% for band in filter_prices %}
       <label class="cb-trade__check">
         <input type="checkbox" data-filter="price" data-min="{{ band.min }}" data-max="{{ band.max }}">
-        <span>{{ band.label }} <em>({{ band.count }})</em></span>
+        <span>{{ band.label }}</span>
       </label>
       {% endfor %}
     </div>
@@ -106,7 +110,7 @@
       <article class="cb-trade-card" data-name="{{ product.name|lower }}" data-category="{{ product.name|lower }} {{ product.category|lower }} {{ product.collection|lower }}" data-craft="{{ product.craft_key }}" data-wait="{{ product.wait ? '1' : '0' }}" data-price="{{ product.wholesale_value|default(0) }}" data-colors="{% for s in product.swatches %}{{ s.name|lower }} {% endfor %}{{ product.collection|lower }}">
         <a class="cb-trade-card__media" href="{{ product.href }}">
           <img src="{{ product.image }}" alt="{{ product.name }}">
-          <span class="cb-trade-card__tag">{{ product.tag_label }}</span>
+          {% if product.tag_label %}<span class="cb-trade-card__tag">{{ product.tag_label }}</span>{% endif %}
         </a>
         <a class="cb-trade-card__name" href="{{ product.href }}">{{ product.name }}</a>
         {% if product.swatches %}
@@ -121,12 +125,15 @@
           {% if product.wholesale_price %}
           <strong>{{ product.wholesale_price }}</strong>
           {% if product.msrp %}<span>MSRP {{ product.msrp }}</span>{% endif %}
-          {% else %}
+          {% elseif can_buy %}
           <strong>Price locked</strong>
+          {% else %}
+          <strong class="is-locked" data-hello-open>Sign in to see wholesale price</strong>
           {% endif %}
         </div>
         <div class="cb-trade-card__meta">Min. {{ product.minimum }} · {{ product.ship_short }}</div>
         <div class="cb-trade-card__actions">
+          {% if can_buy %}
           <div class="cb-trade-qty" data-min="{{ product.minimum }}">
             <button type="button" data-qty="-1" aria-label="Less">−</button>
             <input type="number" value="{{ product.minimum }}" min="{{ product.minimum }}" step="{{ product.minimum }}" aria-label="Quantity">
@@ -137,8 +144,11 @@
             <input type="hidden" name="quantity" value="{{ product.minimum }}" data-qty-input>
             <button type="submit">Add to cart</button>
           </form>
+          {% else %}
+          <button type="button" class="cb-trade-card__gate" data-hello-open>Sign in to buy</button>
+          {% endif %}
           <button type="button" class="cb-trade-card__save cb-heart" data-wishlist="{{ product.product_id }}" aria-label="Save">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"></path></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F3133" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"></path></svg>
           </button>
         </div>
       </article>

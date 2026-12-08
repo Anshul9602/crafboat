@@ -213,9 +213,12 @@
       e.preventDefault();
 
     {% if thumb %}
-      $('{{ thumb|escape('js') }}').attr('src', $(this).find('img').attr('src'));
+      var $pickedImg = $(this).find('img').first();
+      if ($pickedImg.length && $pickedImg.attr('src')) {
+          $('{{ thumb|escape('js') }}').attr('src', $pickedImg.attr('src'));
+      }
 
-      $('{{ target|escape('js') }}').val('catalog/' + $(this).parent().parent().find('input').val());
+      $('{{ target|escape('js') }}').val('catalog/' + $(this).parent().parent().find('input').val()).trigger('change');
     {% endif %}
 
     {% if ckeditor %}

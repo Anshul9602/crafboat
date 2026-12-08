@@ -83,10 +83,21 @@
                                   <button type="button" data-oc-toggle="clear" data-oc-target="#input-mobile-{{ language.language_id }}-{{ image_row }}-image" data-oc-thumb="#thumb-mobile-{{ language.language_id }}-{{ image_row }}" class="btn btn-warning rounded-0"><i class="fa-regular fa-trash-can"></i> {{ button_clear }}</button>
                                 </div>
                               </div>
-                            </div>
-                            <div class="mt-2 text-start">
-                              <label class="form-label small mb-1" for="input-video-{{ language.language_id }}-{{ image_row }}">{{ entry_video }}</label>
-                              <input type="text" name="banner_image[{{ language.language_id }}][{{ image_row }}][video]" value="{{ banner_image.video }}" placeholder="catalog/craftboat/hero.mp4" id="input-video-{{ language.language_id }}-{{ image_row }}" class="form-control form-control-sm"/>
+                              <div class="border rounded d-block" style="width: 160px;">
+                                <div class="small text-start px-2 py-1">{{ entry_video }}</div>
+                                <div class="position-relative">
+                                  <img src="{{ banner_image.video_thumb }}" alt="" title="" id="thumb-video-{{ language.language_id }}-{{ image_row }}" data-oc-placeholder="{{ placeholder }}" class="img-fluid"/>
+                                  {% if banner_image.video %}
+                                    <span class="position-absolute top-50 start-50 translate-middle text-secondary"><i class="fa-solid fa-film fa-2x"></i></span>
+                                  {% endif %}
+                                </div>
+                                <input type="hidden" name="banner_image[{{ language.language_id }}][{{ image_row }}][video]" value="{{ banner_image.video }}" id="input-video-{{ language.language_id }}-{{ image_row }}-image"/>
+                                <div class="small text-truncate px-2 py-1 text-muted" id="label-video-{{ language.language_id }}-{{ image_row }}" title="{{ banner_image.video }}">{{ banner_image.video }}</div>
+                                <div class="d-grid">
+                                  <button type="button" data-oc-toggle="image" data-oc-target="#input-video-{{ language.language_id }}-{{ image_row }}-image" data-oc-thumb="#thumb-video-{{ language.language_id }}-{{ image_row }}" class="btn btn-primary rounded-0"><i class="fa-solid fa-pencil"></i> {{ button_edit }}</button>
+                                  <button type="button" data-oc-toggle="clear" data-oc-target="#input-video-{{ language.language_id }}-{{ image_row }}-image" data-oc-thumb="#thumb-video-{{ language.language_id }}-{{ image_row }}" class="btn btn-warning rounded-0"><i class="fa-regular fa-trash-can"></i> {{ button_clear }}</button>
+                                </div>
+                              </div>
                             </div>
                           </td>
                           <td class="text-end" style="width: 10%;"><input type="text" name="banner_image[{{ language.language_id }}][{{ image_row }}][sort_order]" value="{{ banner_image.sort_order }}" placeholder="{{ entry_sort_order }}" id="input-image-{{ language.language_id }}-{{ image_row }}-sort-order" class="form-control"/></td>
@@ -144,10 +155,18 @@ $('button[id^=\'button-banner\']').on('click', function() {
     html += '          <button type="button" data-oc-toggle="clear" data-oc-target="#input-mobile-' + $(element).attr('data-language') + '-' + image_row + '-image" data-oc-thumb="#thumb-mobile-' + $(element).attr('data-language') + '-' + image_row + '" class="btn btn-warning rounded-0"><i class="fa-regular fa-trash-can"></i> {{ button_clear|escape('js') }}</button>';
     html += '        </div>';
     html += '      </div>';
-    html += '    </div>';
-    html += '    <div class="mt-2 text-start">';
-    html += '      <label class="form-label small mb-1" for="input-video-' + $(element).attr('data-language') + '-' + image_row + '">{{ entry_video|escape('js') }}</label>';
-    html += '      <input type="text" name="banner_image[' + $(element).attr('data-language') + '][' + image_row + '][video]" value="" placeholder="catalog/craftboat/hero.mp4" id="input-video-' + $(element).attr('data-language') + '-' + image_row + '" class="form-control form-control-sm"/>';
+    html += '      <div class="border rounded d-block" style="width: 160px;">';
+    html += '        <div class="small text-start px-2 py-1">{{ entry_video|escape('js') }}</div>';
+    html += '        <div class="position-relative">';
+    html += '          <img src="{{ placeholder|escape('js') }}" alt="" title="" id="thumb-video-' + $(element).attr('data-language') + '-' + image_row + '" data-oc-placeholder="{{ placeholder|escape('js') }}" class="img-fluid"/>';
+    html += '        </div>';
+    html += '        <input type="hidden" name="banner_image[' + $(element).attr('data-language') + '][' + image_row + '][video]" value="" id="input-video-' + $(element).attr('data-language') + '-' + image_row + '-image"/>';
+    html += '        <div class="small text-truncate px-2 py-1 text-muted" id="label-video-' + $(element).attr('data-language') + '-' + image_row + '"></div>';
+    html += '        <div class="d-grid">';
+    html += '          <button type="button" data-oc-toggle="image" data-oc-target="#input-video-' + $(element).attr('data-language') + '-' + image_row + '-image" data-oc-thumb="#thumb-video-' + $(element).attr('data-language') + '-' + image_row + '" class="btn btn-primary rounded-0"><i class="fa-solid fa-pencil"></i> {{ button_edit|escape('js') }}</button>';
+    html += '          <button type="button" data-oc-toggle="clear" data-oc-target="#input-video-' + $(element).attr('data-language') + '-' + image_row + '-image" data-oc-thumb="#thumb-video-' + $(element).attr('data-language') + '-' + image_row + '" class="btn btn-warning rounded-0"><i class="fa-regular fa-trash-can"></i> {{ button_clear|escape('js') }}</button>';
+    html += '        </div>';
+    html += '      </div>';
     html += '    </div>';
     html += '  </td>';
     html += '  <td class="text-end"><input type="text" name="banner_image[' + $(element).attr('data-language') + '][' + image_row + '][sort_order]" value="" placeholder="{{ entry_sort_order|escape('js') }}" id="input-image-' + $(element).attr('data-language') + '-' + image_row + '-sort-order" class="form-control"/></td>';
@@ -157,6 +176,13 @@ $('button[id^=\'button-banner\']').on('click', function() {
     $('#image-' + $(element).attr('data-language') + ' tbody').append(html);
 
     image_row++;
+});
+
+$(document).on('change', 'input[id^="input-video-"][id$="-image"]', function() {
+    var labelId = this.id.replace(/^input-video-/, 'label-video-').replace(/-image$/, '');
+    var value = $(this).val() || '';
+
+    $('#' + labelId).text(value).attr('title', value);
 });
 //--></script>
 {{ footer }}

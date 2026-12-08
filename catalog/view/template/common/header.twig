@@ -18,7 +18,7 @@
   {% for script in scripts %}<script src="{{ script.href }}" type="text/javascript"></script>{% endfor %}
   {% for analytic in analytics %}{{ analytic }}{% endfor %}
 </head>
-<body class="cb{% if account_page %} cb-acct{% endif %}">
+<body class="cb{% if account_page %} cb-acct{% endif %}{% if cart_page %} cb-cart{% endif %}">
 <div id="container">
   <div id="alert"></div>
   <div class="cb-topbar" role="note">
@@ -45,8 +45,8 @@
         <button type="button" class="cb-tools__cta" data-hello-open>Become a stockist</button>
       {% else %}
         <a href="{{ account }}">Account</a>
+        <button type="button" class="cb-tools__cart" data-cart-open data-cart-url="{{ cart_drawer }}" data-cart-count="{{ cart_count }}" aria-label="Cart {{ cart_count }} item{% if cart_count != 1 %}s{% endif %}"><span class="cb-tools__cart-text">Cart · {{ cart_count }} item{% if cart_count != 1 %}s{% endif %}</span></button>
       {% endif %}
-      <button type="button" class="cb-tools__cart" data-cart-open data-cart-url="{{ cart_drawer }}" aria-label="Cart"><span class="cb-tools__cart-label">Cart</span><span class="cb-pill" aria-hidden="true">{{ cart_count }}</span></button>
       <button type="button" class="cb-menu" data-nav-toggle aria-expanded="false" aria-controls="cb-nav" aria-label="Menu"><span></span></button>
     </div>
   </header>
@@ -137,7 +137,7 @@
         <a class="cb-stories__all" href="{{ collections }}">All Curated Collections →</a>
       </div>
     </div>
-    <a class="cb-nav__custom" href="{{ contact }}#custom"><span class="cb-nav__dot" aria-hidden="true"></span>Custom &amp; Private Label</a>
+    <a class="cb-nav__custom" href="{{ home }}#custom"><span class="cb-nav__dot" aria-hidden="true"></span>Custom &amp; Private Label</a>
   </nav>
   </div>
   <main>

@@ -355,7 +355,7 @@ $(document).on('click', '[data-oc-toggle=\'clear\']', function() {
         $(element).parent().find('[data-oc-toggle=\'download\'], [data-oc-toggle=\'clear\']').prop('disabled', true);
     }
 
-    $($(this).attr('data-oc-target')).val('');
+    $($(this).attr('data-oc-target')).val('').trigger('change');
 });
 
 // Image Manager

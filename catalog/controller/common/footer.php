@@ -67,15 +67,39 @@ class Footer extends \Opencart\System\Engine\Controller {
 		$data['year'] = date('Y');
 		$store_logo = html_entity_decode((string)$this->config->get('config_logo'), ENT_QUOTES, 'UTF-8');
 		$data['logo'] = ($store_logo && is_file(DIR_IMAGE . $store_logo)) ? $this->config->get('config_url') . 'image/' . $store_logo : '';
-		$data['home'] = $this->url->link('common/home', 'language=' . $this->config->get('config_language'));
-		$data['about'] = $this->url->link('information/about', 'language=' . $this->config->get('config_language'));
+		$lang = 'language=' . $this->config->get('config_language');
+		$data['home'] = $this->url->link('common/home', $lang);
+		$data['about'] = $this->url->link('information/about', $lang);
 		$data['instagram'] = 'https://www.instagram.com/makeawish_bypreetysolanki';
-		$data['shop_all'] = $this->url->link('product/special', 'language=' . $this->config->get('config_language'));
+		$data['shop_all'] = $this->url->link('product/special', $lang);
 		$this->load->model('catalog/collection');
 		$collections = $this->model_catalog_collection->getCollections();
 		$data['collection'] = $collections
-			? $this->url->link('product/collection', 'language=' . $this->config->get('config_language') . '&collection=' . $collections[0]['code'])
-			: $this->url->link('common/home', 'language=' . $this->config->get('config_language'));
+			? $this->url->link('product/collection', $lang . '&collection=' . $collections[0]['code'])
+			: $this->url->link('common/home', $lang);
+		$data['collections_link'] = $this->url->link('product/collection', $lang);
+		$data['new_in'] = $this->url->link('product/category', $lang . '&path=100_108');
+		$data['bestsellers'] = $this->url->link('product/category', $lang . '&path=100_109');
+		$data['ready_to_ship'] = $this->url->link('product/category', $lang . '&path=100_110');
+		$data['lab_link'] = $this->url->link('product/category', $lang . '&path=100_112');
+		$data['register'] = $this->url->link('common/home', $lang . '&hello=1');
+		$data['faq'] = $this->url->link('information/contact', $lang);
+		$data['custom'] = $this->url->link('information/contact', $lang) . '#custom';
+		$data['faire'] = 'https://www.faire.com/brand/b_bda0f3a3';
+		$data['privacy'] = $data['gdpr'] ?: $this->url->link('information/information', $lang . '&information_id=3');
+		$data['terms'] = $this->url->link('information/information', $lang . '&information_id=5');
+
+		foreach ($data['informations'] as $info) {
+			$title = oc_strtolower((string)($info['title'] ?? ''));
+
+			if (!$data['privacy'] && str_contains($title, 'privacy')) {
+				$data['privacy'] = $info['href'];
+			}
+
+			if (str_contains($title, 'term') || str_contains($title, 'sale')) {
+				$data['terms'] = $info['href'];
+			}
+		}
 
 		$this->load->model('catalog/category');
 
@@ -84,12 +108,20 @@ class Footer extends \Opencart\System\Engine\Controller {
 		foreach ($this->model_catalog_category->getCategories(0) as $category) {
 			$data['categories'][] = [
 				'name' => $category['name'],
-				'href' => $this->url->link('product/category', 'language=' . $this->config->get('config_language') . '&path=' . $category['category_id'])
+				'href' => $this->url->link('product/category', $lang . '&path=' . $category['category_id'])
 			];
 		}
 
 		if ($data['categories']) {
 			$data['shop_all'] = $data['categories'][0]['href'];
+		}
+
+		// Prefer real Lab category id when present.
+		foreach ($this->model_catalog_category->getCategories(100) as $child) {
+			if (stripos((string)$child['name'], 'lab') !== false) {
+				$data['lab_link'] = $this->url->link('product/category', $lang . '&path=100_' . (int)$child['category_id']);
+				break;
+			}
 		}
 
 		// Who's Online

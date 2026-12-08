@@ -163,6 +163,21 @@ class Cart extends \Opencart\System\Engine\Controller {
 				}
 			}
 
+			$tags = array_map('trim', explode(',', (string)($product['tag'] ?? '')));
+			$made = in_array('made', $tags, true);
+			$option_bits = [];
+
+			foreach ($product['option'] as $option) {
+				$value = trim((string)($option['value'] ?? ''));
+
+				if ($value !== '') {
+					$option_bits[] = $value;
+				}
+			}
+
+			$ship_bit = $made ? 'made to order, ships in 10–12 days' : 'ready to ship';
+			$meta_bits = array_filter(array_merge($option_bits, [$ship_bit]));
+
 			$data['products'][] = [
 				'thumb'        => $this->model_tool_image->resize($product['image'] ?: 'catalog/craftboat/p1.png', 160, 160),
 				'subscription' => $subscription,
@@ -171,6 +186,8 @@ class Cart extends \Opencart\System\Engine\Controller {
 				'short'        => !$product['minimum_status'],
 				'price'        => $price_status ? $product['price_text'] : '',
 				'total'        => $price_status ? $product['total_text'] : '',
+				'meta'         => implode(' · ', $meta_bits),
+				'wait'         => $made,
 				'href'         => $this->url->link('product/product', 'language=' . $this->config->get('config_language') . '&product_id=' . $product['product_id']),
 				'remove'       => $this->url->link('checkout/cart.remove', 'language=' . $this->config->get('config_language') . '&key=' . $product['cart_id'])
 			] + $product;
@@ -277,9 +294,71 @@ class Cart extends \Opencart\System\Engine\Controller {
 		$data['can_buy'] = $data['priced'];
 		$data['login'] = $this->url->link('account/login', $lang);
 		$data['register'] = $this->url->link('common/home', $lang . '&hello=1');
+		$data['home'] = $this->url->link('common/home', $lang);
 
+		$order_minimum = 500.0;
+		$data['order_minimum'] = $order_minimum;
+		$data['order_minimum_f'] = $this->currency->format($order_minimum, $this->session->data['currency']);
+		$data['order_remaining'] = max(0, $order_minimum - (float)$total);
+		$data['order_remaining_f'] = $this->currency->format($data['order_remaining'], $this->session->data['currency']);
 		$data['draft_total'] = $data['priced'] ? $this->currency->format((float)$total, $this->session->data['currency']) : '';
-		$data['progress'] = min(100, (int)round(((float)$total / 500) * 100));
+		$data['progress'] = min(100, (int)round(((float)$total / $order_minimum) * 100));
+		$data['minimum_met'] = (float)$total >= $order_minimum;
+		$data['studio_note'] = (string)($this->session->data['comment'] ?? '');
+
+		$data['items_total'] = '';
+		$data['shipping_total'] = '';
+		$data['grand_total'] = '';
+
+		foreach ($data['totals'] as $row) {
+			$code = (string)($row['code'] ?? '');
+
+			if ($code === 'sub_total') {
+				$data['items_total'] = (string)$row['text'];
+			} elseif ($code === 'shipping') {
+				$data['shipping_total'] = (string)$row['text'];
+			} elseif ($code === 'total') {
+				$data['grand_total'] = (string)$row['text'];
+			}
+		}
+
+		if ($data['grand_total'] === '' && $data['totals']) {
+			$last = $data['totals'][array_key_last($data['totals'])];
+			$data['grand_total'] = (string)($last['text'] ?? '');
+		}
+
+		if ($data['items_total'] === '' && $data['draft_total'] !== '') {
+			$data['items_total'] = $data['draft_total'];
+		}
+
+		if ($data['shipping_total'] === '') {
+			$data['shipping_total'] = 'Calculated at checkout';
+		}
+
+		$ship_to = '';
+
+		if (!empty($this->session->data['shipping_address'])) {
+			$addr = $this->session->data['shipping_address'];
+			$city = trim((string)($addr['city'] ?? ''));
+			$zone = trim((string)($addr['zone_code'] ?? $addr['zone'] ?? ''));
+			$ship_to = trim($city . ($city && $zone ? ', ' : '') . $zone);
+		}
+
+		if ($ship_to === '' && $this->customer->isLogged()) {
+			$this->load->model('account/trade');
+			$profile = $this->model_account_trade->getProfile((int)$this->customer->getId());
+			$city = trim((string)($profile['shipping_city'] ?? ''));
+			$zone = trim((string)($profile['shipping_zone'] ?? ''));
+
+			if ($city === '') {
+				$city = trim((string)($profile['billing_city'] ?? ''));
+				$zone = trim((string)($profile['billing_zone'] ?? ''));
+			}
+
+			$ship_to = trim($city . ($city && $zone ? ', ' : '') . $zone);
+		}
+
+		$data['shipping_to'] = $ship_to !== '' ? $ship_to : 'your address';
 
 		return $this->load->view($drawer ? 'checkout/cart_drawer' : 'checkout/cart_list', $data);
 	}
@@ -501,6 +580,31 @@ class Cart extends \Opencart\System\Engine\Controller {
 		unset($this->session->data['payment_method']);
 		unset($this->session->data['payment_methods']);
 		unset($this->session->data['reward']);
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
+	 * Note
+	 *
+	 * Store an optional studio note before checkout.
+	 *
+	 * @return void
+	 */
+	public function note(): void {
+		$json = [];
+
+		if ($this->request->server['REQUEST_METHOD'] == 'POST') {
+			$comment = trim((string)($this->request->post['comment'] ?? ''));
+
+			if (oc_strlen($comment) > 1000) {
+				$comment = oc_substr($comment, 0, 1000);
+			}
+
+			$this->session->data['comment'] = $comment;
+			$json['success'] = true;
+		}
 
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));

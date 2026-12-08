@@ -40,7 +40,16 @@
   {% for image in images %}
     <div class="mb-3">
       <div class="mb-1" style="min-height: 140px;">
-        <a href="{{ image.href }}" class="thumbnail mb-1"><img src="{{ image.thumb }}" alt="{{ image.name }}" title="{{ image.name }}" class="img-fluid"/></a>
+        <a href="{{ image.href }}" class="thumbnail mb-1"{% if image.type == 'video' %} title="{{ image.name }}"{% endif %}>
+          {% if image.type == 'video' %}
+            <span class="d-flex flex-column align-items-center justify-content-center border bg-light text-secondary" style="width:100%;min-height:100px;">
+              <i class="fa-solid fa-film fa-3x mb-1"></i>
+              <img src="{{ image.thumb }}" alt="{{ image.name }}" title="{{ image.name }}" class="d-none"/>
+            </span>
+          {% else %}
+            <img src="{{ image.thumb }}" alt="{{ image.name }}" title="{{ image.name }}" class="img-fluid"/>
+          {% endif %}
+        </a>
       </div>
       <div class="form-check">
         <label for="input-path-{{ path_row }}" class="form-check-label">{{ image.name }}</label>

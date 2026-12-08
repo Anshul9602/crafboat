@@ -81,8 +81,13 @@ class FileManager extends \Opencart\System\Engine\Controller {
 			'.png',
 			'.gif',
 			'.webp',
-			'.svg'
+			'.svg',
+			'.mp4',
+			'.webm',
+			'.mov'
 		];
+
+		$video_extensions = ['.mp4', '.webm', '.mov'];
 
 		$directories = [];
 		$files = [];
@@ -146,11 +151,19 @@ class FileManager extends \Opencart\System\Engine\Controller {
 					}
 
 					if (is_file($path)) {
+						$extension = strtolower(substr($name, strrpos($name, '.')));
+						$is_video = in_array($extension, $video_extensions);
+						$relative = oc_substr($path, oc_strlen(DIR_IMAGE));
+						$thumb = $is_video
+							? $this->model_tool_image->resize('no_image.png', $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height'))
+							: $this->model_tool_image->resize($relative, $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height'));
+
 						$data['images'][] = [
 							'name'  => $name,
 							'path'  => oc_substr($path, oc_strlen($base)),
 							'href'  => HTTP_CATALOG . 'image/catalog/' . oc_substr($path, oc_strlen($base)),
-							'thumb' => $this->model_tool_image->resize(oc_substr($path, oc_strlen(DIR_IMAGE)), $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height'))
+							'thumb' => $thumb,
+							'type'  => $is_video ? 'video' : 'image'
 						];
 					}
 				}
@@ -319,10 +332,15 @@ class FileManager extends \Opencart\System\Engine\Controller {
 						'png',
 						'gif',
 						'webp',
-						'svg'
+						'svg',
+						'mp4',
+						'webm',
+						'mov'
 					];
 
-					if (!in_array(strtolower(substr($filename, strrpos($filename, '.') + 1)), $allowed)) {
+					$file_ext = strtolower(substr($filename, strrpos($filename, '.') + 1));
+
+					if (!in_array($file_ext, $allowed)) {
 						$json['error'] = $this->language->get('error_file_type');
 					}
 
@@ -335,10 +353,18 @@ class FileManager extends \Opencart\System\Engine\Controller {
 						'image/x-png',
 						'image/gif',
 						'image/webp',
-						'image/svg+xml'
+						'image/svg+xml',
+						'video/mp4',
+						'video/webm',
+						'video/quicktime',
+						'video/x-m4v',
+						'application/mp4'
 					];
 
-					if (!in_array($file['type'], $allowed)) {
+					$video_exts = ['mp4', 'webm', 'mov'];
+					$mime_ok = in_array($file['type'], $allowed) || ($file['type'] === 'application/octet-stream' && in_array($file_ext, $video_exts));
+
+					if (!$mime_ok) {
 						$json['error'] = $this->language->get('error_file_type');
 					}
 

@@ -66,8 +66,8 @@ class Trade extends \Opencart\System\Engine\Model {
 	}
 
 	public function canAccessCatalog(): bool {
-		// Moment 1: catalogue is open to browse; prices unlock after sign-in.
-		return true;
+		// Guests may only use the homepage; product/category/collection need a signed-in trade account.
+		return $this->hasTradeRole();
 	}
 
 	/**

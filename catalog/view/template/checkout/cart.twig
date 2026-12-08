@@ -1,18 +1,9 @@
 {{ header }}
-<div id="checkout-cart" class="container">
-  <ul class="breadcrumb">
-    {% for breadcrumb in breadcrumbs %}
-      <li class="breadcrumb-item"><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
-    {% endfor %}
-  </ul>
-  <div class="row">
-    {{ column_left }}
-    <div id="content" class="col">
-      {{ content_top }}
-      <div id="shopping-cart">{{ list }}</div>
-      {{ content_bottom }}
-    </div>
-    {{ column_right }}
+<div id="checkout-cart">
+  <div id="content">
+    {{ content_top }}
+    <div id="shopping-cart">{{ list }}</div>
+    {{ content_bottom }}
   </div>
 </div>
 <script type="text/javascript"><!--
@@ -98,88 +89,14 @@ $('#shopping-cart').on('submit', '#output-cart form', function(e) {
                 $('#shopping-cart').load('index.php?route=checkout/cart.list&language={{ language }}', {}, function() {
                     var units = $('#shopping-cart [data-units]').attr('data-units');
 
-                    if (units !== undefined) {
-                        $('.cb-tools__cart .cb-pill').text(units);
+                    if (units !== undefined && window.cbSetCartCount) {
+                        window.cbSetCartCount(units);
                     }
                 });
             }
         },
         error: function(xhr, ajaxOptions, thrownError) {
             console.log(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
-        }
-    });
-});
-
-$('#shopping-cart').on('change', '[data-select-all]', function() {
-    $('#output-cart .cb-bag__check').prop('checked', this.checked);
-});
-
-$('#shopping-cart').on('change', '.cb-bag__check', function() {
-    var boxes = $('#output-cart .cb-bag__check');
-    $('[data-select-all]').prop('checked', boxes.length > 0 && boxes.filter(':checked').length === boxes.length);
-});
-
-$('#shopping-cart').on('click', '[data-remove-selected]', function(e) {
-    e.preventDefault();
-
-    var urls = [];
-
-    $('#output-cart .cb-bag__check:checked').each(function() {
-        var href = $(this).closest('.cb-bag__item').find('.cb-bag__remove').attr('href');
-
-        if (href) {
-            urls.push(href);
-        }
-    });
-
-    if (!urls.length) {
-        return;
-    }
-
-    var next = function() {
-        var url = urls.shift();
-
-        if (!url) {
-            $('#shopping-cart').load('index.php?route=checkout/cart.list&language={{ language }}', {}, function() {
-                var units = $('#shopping-cart [data-units]').attr('data-units');
-
-                if (units !== undefined) {
-                    $('.cb-tools__cart .cb-pill').text(units);
-                }
-            });
-            return;
-        }
-
-        $.ajax({ url: url, dataType: 'json', complete: next });
-    };
-
-    next();
-});
-
-$('#shopping-cart').on('submit', '.cb-also form', function(e) {
-    e.preventDefault();
-
-    var form = this;
-
-    $.ajax({
-        url: $(form).attr('action'),
-        type: 'post',
-        data: $(form).serialize(),
-        dataType: 'json',
-        success: function(json) {
-            if (json['redirect']) {
-                location = json['redirect'];
-            }
-
-            if (json['success']) {
-                $('#shopping-cart').load('index.php?route=checkout/cart.list&language={{ language }}', {}, function() {
-                    var units = $('#shopping-cart [data-units]').attr('data-units');
-
-                    if (units !== undefined) {
-                        $('.cb-tools__cart .cb-pill').text(units);
-                    }
-                });
-            }
         }
     });
 });
@@ -210,11 +127,39 @@ $('#shopping-cart').on('click', '.cb-bag__remove', function(e) {
             if (json['success']) {
                 $('#alert').prepend('<div class="alert alert-success alert-dismissible"><i class="fa-solid fa-circle-exclamation"></i> ' + json['success'] + ' <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>');
 
-                $('#shopping-cart').load('index.php?route=checkout/cart.list&language={{ language }}');
+                $('#shopping-cart').load('index.php?route=checkout/cart.list&language={{ language }}', {}, function() {
+                    var units = $('#shopping-cart [data-units]').attr('data-units');
+
+                    if (units !== undefined && window.cbSetCartCount) {
+                        window.cbSetCartCount(units);
+                    }
+                });
             }
         },
         error: function(xhr, ajaxOptions, thrownError) {
             console.log(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+        }
+    });
+});
+
+$('#shopping-cart').on('click', '[data-place-order]', function(e) {
+    var note = $('#cb-order-note').val();
+
+    if (!note) {
+        return;
+    }
+
+    e.preventDefault();
+
+    var href = $(this).attr('href');
+
+    $.ajax({
+        url: 'index.php?route=checkout/cart.note&language={{ language }}',
+        type: 'post',
+        data: { comment: note },
+        dataType: 'json',
+        complete: function() {
+            location = href;
         }
     });
 });

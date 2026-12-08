@@ -42,9 +42,10 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['bootstrap'] = 'catalog/view/stylesheet/bootstrap.css';
 		$data['icons'] = 'catalog/view/stylesheet/fonts/fontawesome/css/all.min.css';
 		$data['stylesheet'] = 'catalog/view/stylesheet/stylesheet.css';
-		$data['theme'] = 'catalog/view/stylesheet/craftboat.css?v=cartBadge1';
+		$data['theme'] = 'catalog/view/stylesheet/craftboat.css?v=typeScale1';
 		$route = (string)($this->request->get['route'] ?? '');
 		$data['account_page'] = str_starts_with($route, 'account/');
+		$data['cart_page'] = str_starts_with($route, 'checkout/cart');
 		$this->load->model('catalog/collection');
 		$menu_collections = $this->model_catalog_collection->getCollections();
 		$first_code = (string)($menu_collections[0]['code'] ?? '');

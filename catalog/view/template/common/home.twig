@@ -20,7 +20,7 @@
 
 <section class="cb-about-band" aria-label="About Craft Boat">
   <div class="cb-about-band__inner">
-    <img class="cb-about-band__mark" src="catalog/view/image/craftboat/hands-open.svg" alt="Line drawing of two open hands" width="168" height="120">
+    <img class="cb-about-band__mark" src="catalog/view/image/craftboat/hands-cupped.png?v=2" alt="Line drawing of two open hands" width="168" height="97">
     <div class="cb-about-band__copy">
       <div class="cb-about-band__lead">In a world of abundance and fast production, we aim to create a niche with pieces, slowly crafted by hand.</div>
       <p>Eleven years of crafting handmade objects for good homes and gentle living, designed and made in our studio in Jaipur.</p>
@@ -156,8 +156,8 @@
     {% elseif making.poster %}
     <img class="cb-making__media" src="{{ making.poster }}" alt="">
     {% endif %}
-    {% if making.video %}
-    <button type="button" class="cb-making__play" id="cb-making-play" aria-label="Watch the full Craft Boat film with sound" data-film="{{ making.video }}"{% if making.poster %} data-poster="{{ making.poster }}"{% endif %}>
+    {% if making.video or making.poster %}
+    <button type="button" class="cb-making__play" id="cb-making-play" aria-label="Watch the full Craft Boat film with sound"{% if making.video %} data-film="{{ making.video }}"{% endif %}{% if making.poster %} data-poster="{{ making.poster }}"{% endif %}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="#2F3133" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg>
     </button>
     {% endif %}
@@ -213,15 +213,15 @@
   </div>
 </section>
 
-<section class="cb-retail">
-  <img class="cb-retail__mark" src="catalog/view/image/craftboat/pattern.svg" alt="">
-  <div>
-    <p class="cb-kicker">Shopping for yourself?</p>
-    <h2 class="cb-display">Buy individual pieces from our retail store.</h2>
-  </div>
-  <div>
-    <p>Shop retail at</p>
-    <a class="cb-btn cb-btn--white" href="https://www.seedsofanaar.com/" target="_blank" rel="noopener">Seeds of Anaar <img src="catalog/view/image/craftboat/external.svg" alt=""></a>
+<section id="custom" class="cb-custom-band" aria-labelledby="cu-h">
+  <div class="cb-custom-band__inner">
+    <div class="cb-custom-band__copy">
+      <div class="cb-custom-band__hello">your idea, made by our hands ~</div>
+      <h2 id="cu-h">Custom Colours, Private Label and Made-for-You Collections</h2>
+      <p>Museums, hotels, brands and larger stores work with our design team on their own colours, shapes and packaging.</p>
+      <a class="cb-custom-band__cta" href="{{ contact }}#custom">Start a custom project</a>
+    </div>
+    <img class="cb-custom-band__art" src="catalog/view/image/craftboat/custome.webp" alt="Drawing of marbled magazine files, a tray and folders">
   </div>
 </section>
 <script>

@@ -112,15 +112,19 @@ class Banner extends \Opencart\System\Engine\Model {
 			$image = '';
 		}
 
-		if ($video !== '' && !is_file(DIR_IMAGE . $video)) {
+		$video_url = $this->mediaUrl($video);
+		$image_url = $this->mediaUrl($image);
+		$mobile_url = $this->mediaUrl($mobile);
+
+		if ($video_url === '') {
 			$video = '';
 		}
 
-		if ($image !== '' && !is_file(DIR_IMAGE . $image)) {
+		if ($image_url === '') {
 			$image = '';
 		}
 
-		if ($mobile !== '' && !is_file(DIR_IMAGE . $mobile)) {
+		if ($mobile_url === '') {
 			$mobile = '';
 		}
 
@@ -128,16 +132,36 @@ class Banner extends \Opencart\System\Engine\Model {
 			return null;
 		}
 
-		$base = rtrim((string)$this->config->get('config_url'), '/') . '/image/';
-		$poster = $image !== '' ? $image : $mobile;
+		$poster_url = $image_url !== '' ? $image_url : $mobile_url;
 
 		return [
 			'title'  => (string)$row['title'],
 			'link'   => (string)$row['link'],
-			'image'  => $image !== '' ? $base . $image : ($mobile !== '' ? $base . $mobile : ''),
-			'mobile' => $mobile !== '' ? $base . $mobile : '',
-			'video'  => $video !== '' ? $base . $video : '',
-			'poster' => $poster !== '' ? $base . $poster : ''
+			'image'  => $image_url !== '' ? $image_url : $mobile_url,
+			'mobile' => $mobile_url,
+			'video'  => $video_url,
+			'poster' => $poster_url
 		];
+	}
+
+	/**
+	 * Resolve a stored media path under image/ or the store root.
+	 */
+	private function mediaUrl(string $path): string {
+		if ($path === '') {
+			return '';
+		}
+
+		$root = rtrim((string)$this->config->get('config_url'), '/');
+
+		if (is_file(DIR_IMAGE . $path)) {
+			return $root . '/image/' . $path;
+		}
+
+		if (defined('DIR_OPENCART') && is_file(DIR_OPENCART . $path)) {
+			return $root . '/' . ltrim($path, '/');
+		}
+
+		return '';
 	}
 }

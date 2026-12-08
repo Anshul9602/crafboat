@@ -1,37 +1,59 @@
 </main>
 <footer class="cb-footer">
-  <div class="cb-footer__brand">
-    <img src="catalog/view/image/craftboat/seal.svg" alt="Craft Boat">
-    <p>Craft-led design and production, handmade in Jaipur since 2015.</p>
-  </div>
-  <div>
-    <h3>Wholesale</h3>
-    <a href="{{ shop_all }}">Shop all</a>
-    <a href="{{ collection }}">Collection</a>
-    {% if not logged %}
-    <a href="#hello" data-hello-open>Become a stockist</a>
-    {% else %}
-    <a href="{{ account }}">Your wholesale account</a>
-    {% endif %}
-    {% if logged %}
-      <a href="{{ account }}">Account</a>
-    {% else %}
-      <a href="{{ login }}">Sign in</a>
-    {% endif %}
-  </div>
-  <div>
-    <h3>Work with us</h3>
-    <a href="{{ contact }}">Custom orders</a>
-    <a href="{{ about }}">About Us</a>
-    <a href="{{ contact }}">Wholesale terms</a>
-    <a href="{{ contact }}">FAQ’s</a>
-  </div>
-  <div>
-    <h2>Studio notes, by email</h2>
-    <form class="cb-news" action="{{ newsletter }}" method="get">
-      <input type="email" name="email" placeholder="Email address" aria-label="Email address">
-      <button type="submit" aria-label="Subscribe"><span class="cb-arrow" aria-hidden="true"></span></button>
-    </form>
+  <div class="cb-footer__inner">
+    <div class="cb-footer__grid">
+      <div class="cb-footer__brand">
+        <a class="cb-footer__logo" href="{{ home }}" aria-label="Craft Boat home">
+          <img src="catalog/view/image/craftboat/logo.svg?v=ft1" alt="{{ name|default('Craft Boat') }}">
+        </a>
+        <form class="cb-news" action="{{ newsletter }}" method="get">
+          <div class="cb-footer__label">Subscribe</div>
+          <p>New pieces and colourways, once a month.</p>
+          <div class="cb-news__row">
+            <input type="email" name="email" placeholder="Your email" aria-label="Email address" required>
+            <button type="submit" aria-label="Subscribe">→</button>
+          </div>
+        </form>
+      </div>
+      <nav class="cb-footer__nav" aria-label="Shop">
+        <div class="cb-footer__label">Shop</div>
+        <a class="cb-flink" href="{{ new_in }}">New in</a>
+        <a class="cb-flink" href="{{ bestsellers }}">Bestsellers</a>
+        <a class="cb-flink" href="{{ ready_to_ship }}">Ready to ship</a>
+        <a class="cb-flink" href="{{ collections_link }}">Curated collections</a>
+        <a class="cb-flink" href="{{ lab_link }}">Craft Boat Lab</a>
+      </nav>
+      <nav class="cb-footer__nav" aria-label="Wholesale">
+        <div class="cb-footer__label">Wholesale</div>
+        {% if logged %}
+        <a class="cb-flink" href="{{ account }}">Your wholesale account</a>
+        {% else %}
+        <a class="cb-flink" href="{{ register }}" data-hello-open>Create a wholesale account</a>
+        {% endif %}
+        <a class="cb-flink" href="{{ faq }}">FAQ &amp; terms</a>
+        <a class="cb-flink" href="{{ contact }}">Shipping &amp; duties</a>
+        <a class="cb-flink cb-flink--teal" href="{{ custom }}">Custom &amp; private label</a>
+      </nav>
+      <nav class="cb-footer__nav" aria-label="Studio">
+        <div class="cb-footer__label">Studio</div>
+        <a class="cb-flink" href="{{ about }}">About us</a>
+        <a class="cb-flink" href="{{ about }}">Our crafts</a>
+        <a class="cb-flink" href="{{ contact }}">Contact the studio</a>
+        <a class="cb-flink" href="{{ retail_store }}" target="_blank" rel="noopener">Seeds of Anaar, for home ↗</a>
+      </nav>
+      <nav class="cb-footer__nav" aria-label="Also on Faire">
+        <div class="cb-footer__label">Also on Faire</div>
+        <span class="cb-footer__note">Already buy from us on Faire? You are welcome to keep ordering there.</span>
+        <a class="cb-flink" href="{{ faire }}" target="_blank" rel="noopener">Craft Boat on Faire ↗</a>
+      </nav>
+    </div>
+    <div class="cb-footer__legal">
+      <span>© Craft Boat</span>
+      <span class="cb-footer__legal-links">
+        <a class="cb-flink" href="{{ privacy }}">Privacy</a>
+        <a class="cb-flink" href="{{ terms }}">Terms of sale</a>
+      </span>
+    </div>
   </div>
 </footer>
 <a class="cb-message" href="{{ contact }}">Message Craft Boat <span class="cb-arrow" aria-hidden="true"></span></a>
@@ -146,6 +168,17 @@
 {{ cookie }}
 <script src="{{ bootstrap }}" type="text/javascript"></script>
 <script>
+window.cbSetCartCount = function (units) {
+  var n = parseInt(units, 10);
+  if (isNaN(n) || n < 0) n = 0;
+  var btn = document.querySelector('.cb-tools__cart');
+  if (!btn) return;
+  btn.setAttribute('data-cart-count', String(n));
+  btn.setAttribute('aria-label', 'Cart ' + n + ' item' + (n === 1 ? '' : 's'));
+  var text = btn.querySelector('.cb-tools__cart-text');
+  if (text) text.textContent = 'Cart · ' + n + ' item' + (n === 1 ? '' : 's');
+};
+
 (function () {
   var drawer = document.getElementById('cb-drawer');
   var panel = document.getElementById('cb-drawer-panel');
