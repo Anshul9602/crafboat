@@ -97,7 +97,7 @@ class Cart extends \Opencart\System\Engine\Controller {
 		}
 
 		if ($this->config->get('config_customer_price') && !$this->customer->isLogged()) {
-			$data['attention'] = sprintf($this->language->get('text_login'), $this->url->link('account/login', 'language=' . $this->config->get('config_language')), $this->url->link('account/register', 'language=' . $this->config->get('config_language')));
+			$data['attention'] = sprintf($this->language->get('text_login'), $this->url->link('account/login', 'language=' . $this->config->get('config_language')), $this->url->link('common/home', 'language=' . $this->config->get('config_language') . '&hello=1'));
 		} else {
 			$data['attention'] = '';
 		}
@@ -212,7 +212,7 @@ class Cart extends \Opencart\System\Engine\Controller {
 		$data['cart'] = $this->url->link('checkout/cart', $lang);
 		$data['checkout'] = $this->url->link('checkout/checkout', $lang);
 
-		$data['register'] = $this->url->link('account/register', $lang . '&account=trade');
+		$data['register'] = $this->url->link('common/home', $lang . '&hello=1');
 		$data['login'] = $this->url->link('account/login', $lang);
 		$data['contact'] = $this->url->link('information/contact', $lang);
 		$data['ready'] = $this->url->link('product/category', $lang . '&path=100&availability=ready');
@@ -276,7 +276,7 @@ class Cart extends \Opencart\System\Engine\Controller {
 		$data['priced'] = $this->canBuy();
 		$data['can_buy'] = $data['priced'];
 		$data['login'] = $this->url->link('account/login', $lang);
-		$data['register'] = $this->url->link('account/register', $lang . '&account=trade');
+		$data['register'] = $this->url->link('common/home', $lang . '&hello=1');
 
 		$data['draft_total'] = $data['priced'] ? $this->currency->format((float)$total, $this->session->data['currency']) : '';
 		$data['progress'] = min(100, (int)round(((float)$total / 500) * 100));
@@ -518,8 +518,6 @@ class Cart extends \Opencart\System\Engine\Controller {
 			return false;
 		}
 
-		$this->load->model('account/trade');
-
-		return $this->model_account_trade->isProfileComplete((int)$this->customer->getId());
+		return true;
 	}
 }

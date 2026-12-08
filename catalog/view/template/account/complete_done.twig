@@ -1,0 +1,25 @@
+{{ header }}
+<div class="cb-moment2-done">
+  <div class="cb-moment2-done__card">
+    <img src="{{ hello_asset }}hands-open.svg" alt="" width="72">
+    <p class="cb-moment2-done__script">welcome aboard ~</p>
+    <h1>Thank you{% if firstname %}, {{ firstname }}{% endif %}. Your store is all set.</h1>
+    <div class="cb-moment2-done__points">
+      <div>
+        <strong>First order from $500</strong>
+        <span>Reorders from $250.</span>
+      </div>
+      <div>
+        <strong>Checked and packed by hand</strong>
+        <span>Every piece is inspected in our Jaipur studio before it ships.</span>
+      </div>
+      <div>
+        <strong>Free shipping on your first order</strong>
+        <span>When your opening order meets the minimum.</span>
+      </div>
+    </div>
+    <a class="cb-moment2-done__cta" href="{{ continue }}">{{ continue_label }}</a>
+    <p class="cb-moment2-done__note">A note from our studio team is on its way to your inbox.</p>
+  </div>
+</div>
+{{ footer }}

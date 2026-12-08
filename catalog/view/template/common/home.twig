@@ -3,348 +3,214 @@
   <img class="cb-preloader__logo" src="catalog/view/image/craftboat/preloader-logo.svg?v=load1" alt="Craft Boat" width="160" height="160">
 </div>
 <script>document.body.classList.add('cb-preloading');</script>
-<section class="cb-hero" data-cb-banner{% if banners|length == 1 %} style="--cb-banner:url('{{ banners[0].image }}');{% if banners[0].mobile %}--cb-banner-mobile:url('{{ banners[0].mobile }}');{% endif %}"{% endif %}>
-  {% if banners|length > 1 %}
-    {% for banner in banners %}
-    <div class="cb-hero__slide{% if loop.first %} is-on{% endif %}" style="--cb-banner:url('{{ banner.image }}');{% if banner.mobile %}--cb-banner-mobile:url('{{ banner.mobile }}');{% endif %}"></div>
-    {% endfor %}
-  {% endif %}
-  <div class="cb-hero__shade"></div>
-  <div class="cb-hero__copy">
-    <p class="cb-kicker">CRAFT BOAT WHOLESALE</p>
-    <h1>Soulful objects, made to <em>keep.</em></h1>
-    <p>Handmade paper, textile and home objects for thoughtful stores and collected interiors.</p>
-    <div class="cb-hero__actions">
-      <a class="cb-btn cb-btn--white" href="{{ shop }}">Shop wholesale</a>
-      <a class="cb-btn cb-btn--ghost" href="index.php?route=account/register&amp;language=en-gb&amp;account=wholesale">Apply for a wholesale account</a>
+<section class="cb-intro" aria-label="Introduction">
+  <a class="cb-intro__frame" href="{{ hero.link }}" aria-label="{{ hero.title|default('Shop the current edit') }}">
+    {% if hero.video %}
+    <video src="{{ hero.video }}"{% if hero.poster %} poster="{{ hero.poster }}"{% endif %} autoplay muted loop playsinline aria-hidden="true"></video>
+    {% elseif hero.poster %}
+    <img class="cb-intro__poster" src="{{ hero.poster }}" alt="">
+    {% endif %}
+    <div class="cb-intro__copy">
+      <div class="cb-intro__hello">Namaste from Jaipur ~</div>
+      <h1>Handmade for the shelves of 2027.</h1>
+      <div class="cb-intro__sub">Wholesale for independent stores around the world</div>
     </div>
-  </div>
-  {% if banners|length > 1 %}
-  <div class="cb-hero__dots cb-hero__dots--list">
-    {% for banner in banners %}
-    <button type="button" data-cb-dot{% if loop.first %} class="is-on"{% endif %} aria-label="{{ banner.title }}"></button>
-    {% endfor %}
-  </div>
-  {% else %}
-  <img class="cb-hero__dots" src="catalog/view/image/craftboat/dots.svg" alt="">
-  {% endif %}
+  </a>
 </section>
 
-<nav class="cb-shopbar" aria-label="Start shopping">
-  <a href="{{ shop }}">Start Shopping</a>
-  <a href="{{ arrivals }}">New Arrivals <span class="cb-arrow" aria-hidden="true"></span></a>
-  <a href="{{ bestsellers_link }}">Bestsellers <span class="cb-arrow" aria-hidden="true"></span></a>
-  <a href="{{ ready_link }}">Ready to ship <span class="cb-arrow" aria-hidden="true"></span></a>
-  <a href="{{ holiday }}">Holiday 2026 <span class="cb-arrow" aria-hidden="true"></span></a>
-  <a href="{{ shop }}">All Products <span class="cb-arrow" aria-hidden="true"></span></a>
-</nav>
-
-<section class="cb-section">
-  <div class="cb-head">
-    <div>
-      <p class="cb-kicker">Shop by category</p>
-      <h2>Find what your store needs.</h2>
+<section class="cb-about-band" aria-label="About Craft Boat">
+  <div class="cb-about-band__inner">
+    <img class="cb-about-band__mark" src="catalog/view/image/craftboat/hands-open.svg" alt="Line drawing of two open hands" width="168" height="120">
+    <div class="cb-about-band__copy">
+      <div class="cb-about-band__lead">In a world of abundance and fast production, we aim to create a niche with pieces, slowly crafted by hand.</div>
+      <p>Eleven years of crafting handmade objects for good homes and gentle living, designed and made in our studio in Jaipur.</p>
+    </div>
+    <div class="cb-about-band__stats">
+      <div><strong>600+</strong><span>stores stock us worldwide</span></div>
+      <div><strong>900+</strong><span>handmade pieces</span></div>
+      <div><strong>5.0</strong><span>from 36 stockist reviews on Faire</span></div>
+      <div><strong>100%</strong><span>recycled cotton in all our paper</span></div>
     </div>
   </div>
-  <div class="cb-cats-wrap">
-    <div class="cb-cats" id="cb-cats" tabindex="0" aria-label="Shop by category">
-      {% for category in categories %}
-      <a class="cb-cat" href="{{ category.href }}"><span class="cb-cat__photo"><img src="{{ category.image }}" alt=""></span><span class="cb-cat__label">{{ category.name }} <span class="cb-arrow" aria-hidden="true"></span></span></a>
+</section>
+
+<section class="cb-shopcats" aria-labelledby="cat-h">
+  <div class="cb-shopcats__head">
+    <div class="cb-shopcats__hello">find what your shelves need ~</div>
+    <h2 id="cat-h">Shop by Category</h2>
+  </div>
+  <div class="cb-shopcats__grid">
+    {% for category in categories %}
+    <a class="cb-shopcat" href="{{ category.href }}">
+      <span class="cb-shopcat__media"><img src="{{ category.image }}" alt=""></span>
+      <span class="cb-shopcat__label"><span>{{ category.name }}</span><span class="cb-shopcat__arrow" aria-hidden="true">→</span></span>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="cb-shopcats__cta">
+    {% if logged %}
+    <a class="cb-cta" href="{{ shop }}">Explore all 900+ handmade pieces <span class="cb-arrow" aria-hidden="true">→</span></a>
+    {% else %}
+    <button type="button" class="cb-cta" data-hello-open>Explore all 900+ handmade pieces <span class="cb-arrow" aria-hidden="true">→</span></button>
+    {% endif %}
+  </div>
+</section>
+
+<section class="cb-newin" aria-labelledby="new-h">
+  <div class="cb-newin__head">
+    <div class="cb-newin__hello">fresh from the studio this month ~</div>
+    <h2 id="new-h">New In</h2>
+  </div>
+  <div class="cb-newin__grid">
+    {% for product in new_in %}
+    <a class="cb-newcard" href="{{ product.href }}">
+      <span class="cb-newcard__media">
+        <img src="{{ product.thumb|default(product.image) }}" alt="">
+        {% if product.tag_label %}<span class="cb-newcard__tag">{{ product.tag_label }}</span>{% endif %}
+      </span>
+      <span class="cb-newcard__name">{{ product.display_name|default(product.name) }}</span>
+      <span class="cb-newcard__craft">{{ product.craft }}</span>
+      {% if product.swatches %}
+      <span class="cb-newcard__swatches">
+        {% for swatch in product.swatches %}
+        <i title="{{ swatch.name }}" style="background:{{ swatch.bg }}"></i>
+        {% endfor %}
+        {% if product.swatch_more %}<em>{{ product.swatch_more }}</em>{% endif %}
+      </span>
+      {% endif %}
+      <span class="cb-newcard__price">
+        {% if product.role_price %}
+          <span>{{ product.role_price }}</span>
+        {% else %}
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2F3133" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+          <span class="is-locked" data-hello-open>Sign in to see wholesale price</span>
+        {% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="cb-newin__cta">
+    <a class="cb-cta" href="{{ arrivals }}">Shop everything new →</a>
+  </div>
+</section>
+
+<section class="cb-lab" aria-labelledby="lab-h">
+  <div class="cb-lab__inner">
+    <div class="cb-lab__copy">
+      <h2 id="lab-h">Craft Boat Lab</h2>
+      <div class="cb-lab__hello">explorations from our sampling room ~</div>
+      <p>The Lab is where our design team and master artisans try what we haven't made before: a new product category, a new marbling technique, an unfamiliar form, a colour from our natural dye lab, a print still finding its way. Some go on to become collections; others stay rare finds.</p>
+      <ul class="cb-lab__list">
+        <li><strong>New techniques.</strong> <span>Marbling, block printing and stitching, taken somewhere new.</span></li>
+        <li><strong>New forms.</strong> <span>Familiar crafts on shapes we haven't tried before.</span></li>
+        <li><strong>New colours.</strong> <span>Shades drawn from our natural dye lab.</span></li>
+      </ul>
+      <a class="cb-cta cb-cta--solid" href="{{ lab_link }}">Enter the Lab <span class="cb-arrow" aria-hidden="true">→</span></a>
+    </div>
+    <div class="cb-lab__grid">
+      {% for product in lab %}
+      <a class="cb-labcard" href="{{ product.href }}">
+        <span class="cb-labcard__media"><img src="{{ product.image }}" alt=""></span>
+        <span class="cb-labcard__meta"><span>{{ product.lab_no }}</span><span aria-hidden="true">→</span></span>
+        <span class="cb-labcard__name">{{ product.name }}</span>
+        <span class="cb-labcard__note">{{ product.note }}</span>
+      </a>
       {% endfor %}
     </div>
-    <div class="cb-hscroll__nav">
-      <button type="button" class="cb-hscroll__btn" id="cb-cats-prev" aria-label="Previous categories"><span class="cb-arrow" aria-hidden="true"></span></button>
-      <button type="button" class="cb-hscroll__btn" id="cb-cats-next" aria-label="Next categories"><span class="cb-arrow" aria-hidden="true"></span></button>
+  </div>
+</section>
+
+<section id="stories" class="cb-curated" aria-labelledby="st-h">
+  <div class="cb-curated__inner">
+    <div class="cb-curated__intro">
+      <div class="cb-curated__hello">every collection begins with a colour ~</div>
+      <h2 id="st-h">Curated Collections</h2>
+      <p>For eleven years, each collection has started with a palette. Our block prints, natural dyes, marbling and embroidery are then made to sit together in it, so one colour carries across lamps, trays, frames, paper and textiles. Earlier palettes stay in the line, so you can keep building on them.</p>
+    </div>
+    <div class="cb-curated__grid">
+      {% for story in curated_stories %}
+      <a class="cb-storytile" href="{{ story.href }}">
+        <span class="cb-storytile__stage">
+          <span class="cb-storytile__head"><span>{{ story.label }}</span><span>{{ story.title }}</span></span>
+          {% for image in story.images %}
+          <img class="cb-storytile__img cb-storytile__img--{{ loop.index }}" src="{{ image }}" alt="">
+          {% endfor %}
+        </span>
+        <span class="cb-storytile__foot">
+          <span class="cb-storytile__blurb">{{ story.blurb }}</span>
+          <span class="cb-storytile__arrow" aria-hidden="true">→</span>
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="cb-curated__cta">
+      <a class="cb-cta" href="{{ collections_link }}">See all collections</a>
     </div>
   </div>
 </section>
 
-<section class="cb-section cb-bestsellers">
-  <div class="cb-head">
-    <div>
-      <p class="cb-kicker">Buyer favourites</p>
-      <h2>Best sellers</h2>
-    </div>
-  </div>
-  <div class="cb-grid">
-    {% for product in bestsellers %}
-    <a class="cb-card" href="{{ product.href }}">
-      <span class="cb-badge">{{ product.badge }}</span>
-      <span class="cb-heart" role="button" tabindex="0" data-wishlist="{{ product.product_id }}" aria-label="Save"><img src="catalog/view/image/craftboat/heart.svg" alt=""></span>
-      <span class="cb-card__media"><img class="cb-card__img" src="{{ product.image }}" alt="{{ product.name }}"></span>
-      <div>
-        <div class="cb-meta"><span>{{ product.category }}</span><span>{{ product.sku }}</span></div>
-        <h3>{{ product.name }}</h3>
-        <p class="cb-collection">{{ product.collection }}</p>
-      </div>
-      <div>
-        <p class="cb-ship{% if product.wait %} cb-ship--wait{% endif %}">{{ product.ship }}</p>
-        <hr>
-        <span class="cb-card__foot"><span>{% if product.role_price %}{% if product.role_base %}<s class="cb-card__was">{{ product.role_base }}</s>{% endif %}{{ product.role_price }}{% elseif logged %}Pricing locked for this account{% else %}Sign in to view wholesale pricing{% endif %}</span> <span class="cb-arrow" aria-hidden="true"></span></span>
-      </div>
-    </a>
-    {% endfor %}
-  </div>
-  <div class="cb-catalog">
-    <div class="cb-catalog__copy">
-      <p class="cb-kicker">Explore full catalog</p>
-      <h2 class="cb-display">Discover the full collection with wholesale pricing.</h2>
-    </div>
-    <a class="cb-btn cb-btn--black" href="{{ shop }}">View all products</a>
+<section id="making" class="cb-making" aria-label="The making of Craft Boat, film">
+  <div class="cb-making__strip">
+    {% if making.video %}
+    <video class="cb-making__media" src="{{ making.video }}"{% if making.poster %} poster="{{ making.poster }}"{% endif %} autoplay muted loop playsinline aria-hidden="true"></video>
+    {% elseif making.poster %}
+    <img class="cb-making__media" src="{{ making.poster }}" alt="">
+    {% endif %}
+    {% if making.video %}
+    <button type="button" class="cb-making__play" id="cb-making-play" aria-label="Watch the full Craft Boat film with sound" data-film="{{ making.video }}"{% if making.poster %} data-poster="{{ making.poster }}"{% endif %}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="#2F3133" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg>
+    </button>
+    {% endif %}
   </div>
 </section>
 
-<section class="cb-section cb-section--tight">
-  <div class="cb-head">
-    <div>
-      <p class="cb-kicker">Explore categories</p>
-      <h2>Build your assortment by department.</h2>
+{% if making.video %}
+<div class="cb-film" id="cb-film" hidden>
+  <button type="button" class="cb-film__backdrop" data-film-close aria-label="Close"></button>
+  <div class="cb-film__dialog" role="dialog" aria-modal="true" aria-label="Craft Boat film">
+    <button type="button" class="cb-film__close" data-film-close aria-label="Close">×</button>
+    <video class="cb-film__video" id="cb-film-video" controls playsinline></video>
+  </div>
+</div>
+{% endif %}
+
+<section class="cb-stockists" aria-labelledby="rv-h">
+  <div class="cb-stockists__inner">
+    <div class="cb-stockists__intro">
+      <div class="cb-stockists__hello">kind words, kept close ~</div>
+      <h2 id="rv-h">Notes from Our Stockists</h2>
+      <div class="cb-stockists__stats">5.0 brand rating from 36 reviews · product quality 5.0 · shipping 4.8 · communication 5.0</div>
+    </div>
+    <div class="cb-stockists__grid">
+      {% for note in stockist_notes %}
+      <figure class="cb-stocknote" style="--tilt: {{ note.tilt }}deg">
+        <blockquote>{{ note.quote }}</blockquote>
+        <figcaption>{{ note.meta }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <div class="cb-stockists__cta">
+      <a class="cb-cta" href="{{ faire_reviews }}" target="_blank" rel="noopener">Read all reviews on Faire ↗</a>
     </div>
   </div>
-  <div class="cb-depts" id="cb-depts">
-    <a class="cb-dept" href="{{ dept_home }}" style="background-image:url('catalog/view/image/craftboat/dept-home.png')">
-      <h3>Home accents</h3>
-      <div class="cb-dept__more">
-        <div class="cb-dept__more-inner">
-          <p>Hand-finished trays, frames and small objects with a strong shelf story.</p>
-          <span class="cb-dept__go">shop department <span class="cb-arrow" aria-hidden="true"></span></span>
+</section>
+
+<section class="cb-how" aria-labelledby="hw-h">
+  <div class="cb-how__inner">
+    <h2 id="hw-h">How Wholesale Works</h2>
+    <div class="cb-how__grid">
+      {% for step in how_wholesale %}
+      <article class="cb-howstep">
+        <img class="cb-howstep__art" src="{{ step.image }}" alt="">
+        <div class="cb-howstep__body">
+          <div class="cb-howstep__num">{{ step.num }}</div>
+          <div class="cb-howstep__title">{{ step.title }}</div>
+          <div class="cb-howstep__copy">{{ step.copy }}</div>
         </div>
-      </div>
-    </a>
-    <a class="cb-dept" href="{{ dept_storage }}" style="background-image:url('catalog/view/image/craftboat/dept-storage.png')">
-      <h3>Storage &amp; organisation</h3>
-      <div class="cb-dept__more">
-        <div class="cb-dept__more-inner">
-          <p>Keepsake boxes, desk trays, pen pots and pouches for useful displays.</p>
-          <span class="cb-dept__go">shop department <span class="cb-arrow" aria-hidden="true"></span></span>
-        </div>
-      </div>
-    </a>
-    <a class="cb-dept" href="{{ dept_stationery }}" style="background-image:url('catalog/view/image/craftboat/dept-stationery.png')">
-      <h3>Stationery &amp; writing</h3>
-      <div class="cb-dept__more">
-        <div class="cb-dept__more-inner">
-          <p>Handmade paper, journals, notebooks and paper bundles for considered gifting.</p>
-          <span class="cb-dept__go">shop department <span class="cb-arrow" aria-hidden="true"></span></span>
-        </div>
-      </div>
-    </a>
-  </div>
-  <div class="cb-depts__dots" hidden>
-    <button type="button" class="is-on" aria-label="Home accents"></button>
-    <button type="button" aria-label="Storage and organisation"></button>
-    <button type="button" aria-label="Stationery and writing"></button>
-  </div>
-  <p class="cb-more">More to explore</p>
-  <div class="cb-chips-wrap">
-    <div class="cb-chips" id="cb-chips" tabindex="0" aria-label="More categories">
-      <a href="{{ dept_home }}">Home accents</a>
-      <a href="{{ dept_storage }}">Storage &amp; organisation</a>
-      <a href="{{ dept_home }}">Kitchen &amp; tabletop</a>
-      <a href="{{ categories[2].href }}">Textiles &amp; bedding</a>
-      <a href="{{ dept_stationery }}">Stationery &amp; writing</a>
-      <a href="{{ dept_gifting }}">Gift wrapping</a>
-      <a href="{{ dept_stationery }}">Craft materials</a>
-      <a href="{{ dept_pouches }}">Accessories &amp; pouches</a>
-      <a href="{{ dept_home }}">Frames &amp; decorative objects</a>
-      <a href="{{ dept_storage }}">Desk organisation</a>
-      <a href="{{ dept_lighting }}">Lighting &amp; lampshades</a>
-      <a href="{{ holiday }}">Holiday keepsakes</a>
-    </div>
-    <div class="cb-hscroll__nav">
-      <button type="button" class="cb-hscroll__btn" id="cb-chips-prev" aria-label="Previous categories"><span class="cb-arrow" aria-hidden="true"></span></button>
-      <button type="button" class="cb-hscroll__btn" id="cb-chips-next" aria-label="Next categories"><span class="cb-arrow" aria-hidden="true"></span></button>
+      </article>
+      {% endfor %}
     </div>
   </div>
-</section>
-
-<section class="cb-peach">
-  <div class="cb-head">
-    <div>
-      <p class="cb-kicker">Buy by assortment</p>
-      <h2>Build a stronger shelf, faster.</h2>
-    </div>
-  </div>
-  <div class="cb-assort">
-    <article>
-      <div class="cb-thumbs"><span><img src="catalog/view/image/craftboat/cat-paper.png" alt=""></span><span><img src="catalog/view/image/craftboat/cat-paper.png" alt=""></span><span><img src="catalog/view/image/craftboat/cat-paper.png" alt=""></span><span><img src="catalog/view/image/craftboat/cat-paper.png" alt=""></span></div>
-      <div class="cb-assort__body">
-        <p class="cb-green">dispatch 3–5 days</p>
-        <p>6 proven lines · 32 units</p>
-        <h3>Opening Edit</h3>
-        <div class="cb-row"><span>Wholesale</span><b>{% if logged %}Locked{% else %}Sign in{% endif %}</b></div>
-        <div class="cb-row"><span>Suggested retail</span><b>{% if logged %}Locked{% else %}Sign in{% endif %}</b></div>
-        <div class="cb-row"><span>Projected gross profit</span><b>{% if logged %}Locked{% else %}Sign in{% endif %}</b></div>
-        <a class="cb-link" href="{{ logged ? account : login }}">{% if logged %}View your account{% else %}Sign in to add assortment{% endif %} <span class="cb-arrow" aria-hidden="true"></span></a>
-      </div>
-    </article>
-    <article>
-      <div class="cb-thumbs"><span><img src="catalog/view/image/craftboat/cat-textiles.png" alt=""></span><span><img src="catalog/view/image/craftboat/cat-textiles.png" alt=""></span><span><img src="catalog/view/image/craftboat/cat-textiles.png" alt=""></span><span><img src="catalog/view/image/craftboat/cat-textiles.png" alt=""></span></div>
-      <div class="cb-assort__body">
-        <p class="cb-green">dispatch 3–5 days</p>
-        <p>4 lines · 20 units</p>
-        <h3>Ready-Stock Refill</h3>
-        <div class="cb-row"><span>Wholesale</span><b>{% if logged %}Locked{% else %}Sign in{% endif %}</b></div>
-        <div class="cb-row"><span>Suggested retail</span><b>{% if logged %}Locked{% else %}Sign in{% endif %}</b></div>
-        <div class="cb-row"><span>Projected gross profit</span><b>{% if logged %}Locked{% else %}Sign in{% endif %}</b></div>
-        <a class="cb-link" href="{{ logged ? account : login }}">{% if logged %}View your account{% else %}Sign in to add assortment{% endif %} <span class="cb-arrow" aria-hidden="true"></span></a>
-      </div>
-    </article>
-    <article>
-      <div class="cb-thumbs"><span><img src="catalog/view/image/craftboat/cat-home.png" alt=""></span><span><img src="catalog/view/image/craftboat/cat-home.png" alt=""></span><span><img src="catalog/view/image/craftboat/cat-home.png" alt=""></span><span><img src="catalog/view/image/craftboat/cat-home.png" alt=""></span></div>
-      <div class="cb-assort__body">
-        <p class="cb-green">dispatch 3–5 days</p>
-        <p>4 lines · 20 giftable units</p>
-        <h3>Gifting Table</h3>
-        <div class="cb-row"><span>Wholesale</span><b>{% if logged %}Locked{% else %}Sign in{% endif %}</b></div>
-        <div class="cb-row"><span>Suggested retail</span><b>{% if logged %}Locked{% else %}Sign in{% endif %}</b></div>
-        <div class="cb-row"><span>Projected gross profit</span><b>{% if logged %}Locked{% else %}Sign in{% endif %}</b></div>
-        <a class="cb-link" href="{{ logged ? account : login }}">{% if logged %}View your account{% else %}Sign in to add assortment{% endif %} <span class="cb-arrow" aria-hidden="true"></span></a>
-      </div>
-    </article>
-  </div>
-</section>
-
-<section class="cb-collections">
-  <div class="cb-collections__grid">
-    {% for collection in home_collections %}
-    <a class="cb-tile" href="{{ collection.href }}"{% if collection.image %} style="background-image:url('{{ collection.image }}')"{% endif %}>
-      <span class="cb-tile__num">{{ collection.num }}</span>
-      <h3>{{ collection.name }}</h3>
-      <div class="cb-tile__more">
-        <div class="cb-tile__more-inner">
-          <span class="cb-btn cb-btn--glass">Explore Collection <span class="cb-arrow" aria-hidden="true"></span></span>
-        </div>
-      </div>
-    </a>
-    {% endfor %}
-  </div>
-</section>
-
-<section class="cb-section">
-  <div class="cb-story">
-    <div class="cb-story__photo" style="background-image:url('catalog/view/image/craftboat/paper-mill.png')"></div>
-    <div class="cb-story__copy">
-      <p class="cb-kicker">Handmade paper</p>
-      <h2 class="cb-display">Waste becomes paper. Paper becomes possibility.</h2>
-      <p class="cb-muted">Cotton textile offcuts are pulped, pulled into sheets and transformed into journals, wrapping paper and rigid objects by hand.</p>
-      <p><a class="cb-btn cb-btn--line" href="{{ paper }}">Shop handmade paper</a></p>
-    </div>
-  </div>
-</section>
-
-<section class="cb-ready">
-  <div class="cb-head">
-    <div>
-      <p class="cb-kicker">In stock in Jaipur</p>
-      <h2>Ready to Ship</h2>
-    </div>
-    <p>Available now and expected to dispatch within 3–5 days.</p>
-  </div>
-  <div class="cb-grid">
-    {% for product in ready %}
-    <a class="cb-card" href="{{ product.href }}">
-      <span class="cb-badge">{{ product.badge }}</span>
-      <span class="cb-heart" role="button" tabindex="0" data-wishlist="{{ product.product_id }}" aria-label="Save"><img src="catalog/view/image/craftboat/heart.svg" alt=""></span>
-      <span class="cb-card__media"><img class="cb-card__img" src="{{ product.image }}" alt="{{ product.name }}"></span>
-      <div>
-        <div class="cb-meta"><span>{{ product.category }}</span><span>{{ product.sku }}</span></div>
-        <h3>{{ product.name }}</h3>
-        <p class="cb-collection">{{ product.collection }}</p>
-      </div>
-      <div>
-        <p class="cb-ship">{{ product.ship }}</p>
-        <hr>
-        <span class="cb-card__foot"><span>{% if product.role_price %}{% if product.role_base %}<s class="cb-card__was">{{ product.role_base }}</s>{% endif %}{{ product.role_price }}{% elseif logged %}Pricing locked for this account{% else %}Sign in to view wholesale pricing{% endif %}</span> <span class="cb-arrow" aria-hidden="true"></span></span>
-      </div>
-    </a>
-    {% endfor %}
-  </div>
-  <div class="cb-center-btn"><a class="cb-btn cb-btn--white" href="{{ ready_link }}">Shop all ready stock</a></div>
-</section>
-
-<section class="cb-cream">
-  <div class="cb-head">
-    <div>
-      <p class="cb-kicker">The direct difference</p>
-      <h2>Made for our stockists.</h2>
-    </div>
-  </div>
-  <div class="cb-steps">
-    <article><p class="cb-num">01</p><h3>Early Access</h3><p class="cb-muted">Selected collections available first through Craft Boat Wholesale.</p></article>
-    <article><p class="cb-num">02</p><h3>Custom Possibilities</h3><p class="cb-muted">Develop colours, patterns, dimensions or packaging for larger programs.</p></article>
-    <article><p class="cb-num">03</p><h3>Direct Studio Support</h3><p class="cb-muted">Work directly with our Jaipur design and production team.</p></article>
-    <article><p class="cb-num">04</p><h3>Stockist Resources</h3><p class="cb-muted">Access approved product imagery, craft stories and merchandising material.</p></article>
-  </div>
-</section>
-
-<section class="cb-custom">
-  <div class="cb-custom__photo" style="background-image:url('catalog/view/image/craftboat/custom.png')"></div>
-  <div class="cb-custom__copy">
-    <p class="cb-kicker">Made for your store</p>
-    <h2 class="cb-display">Your idea, <em>shaped by</em> hand.</h2>
-    <p class="cb-custom__action"><a class="cb-btn cb-btn--black" href="{{ contact }}">Start a custom brief</a></p>
-  </div>
-</section>
-
-<section class="cb-reviews">
-  <div class="cb-head">
-    <div>
-      <p class="cb-kicker">Verified wholesale feedback</p>
-      <h2>Loved by Craft Boat stockists.</h2>
-    </div>
-  </div>
-  <div class="cb-scores">
-    <div><strong>5.0</strong><span>Brand rating · 36 reviews</span></div>
-    <div><strong>5.0</strong><span>Product quality</span></div>
-    <div><strong>4.8</strong><span>Fulfilment</span></div>
-    <div><strong>5.0</strong><span>Communication</span></div>
-    <div><a href="https://www.faire.com/" target="_blank" rel="noopener">View all on Faire ↗</a></div>
-  </div>
-  <div class="cb-quotes">
-    <article><p>“Everything is so lovely! Quality is top notch.”</p><small>Lauren · Shreveport, Louisiana · Originally reviewed on Faire · Aug 5, 2026</small></article>
-    <article><p>“All the products we ordered are beautiful! Very pleased with the quality.”</p><small>Lauren · Shreveport, Louisiana · Originally reviewed on Faire · Aug 5, 2026</small></article>
-    <article><p>“All the products we ordered are beautiful! Very pleased with the quality.”</p><small>Lauren · Shreveport, Louisiana · Originally reviewed on Faire · Aug 5, 2026</small></article>
-    <article><p>“Everything is so lovely! Quality is top notch.”</p><small>Lauren · Shreveport, Louisiana · Originally reviewed on Faire · Aug 5, 2026</small></article>
-  </div>
-</section>
-
-<section class="cb-notes">
-  <div class="cb-head">
-    <div>
-      <p class="cb-kicker">Craft Boat newspaper</p>
-      <h2>Notes for thoughtful retail.</h2>
-    </div>
-    <a class="cb-btn cb-btn--line" href="{{ contact }}">Suggest a stockist topic →</a>
-  </div>
-  <div class="cb-notes__grid">
-    <article>
-      <img src="catalog/view/image/craftboat/note-1.png" alt="">
-      <h3>Building a paper-led gifting table</h3>
-      <p class="cb-muted">Pair useful price points with one strong material story.</p>
-      <a class="cb-link" href="{{ contact }}">read the note <span class="cb-arrow" aria-hidden="true"></span></a>
-    </article>
-    <article>
-      <img src="catalog/view/image/craftboat/note-2.png" alt="">
-      <h3>How to merchandise one-of-one marbling</h3>
-      <p class="cb-muted">Let colour variation work as the display, not a complication.</p>
-      <a class="cb-link" href="{{ contact }}">read the note <span class="cb-arrow" aria-hidden="true"></span></a>
-    </article>
-    <article>
-      <img src="catalog/view/image/craftboat/note-3.png" alt="">
-      <h3>Planning a ready-stock refill</h3>
-      <p class="cb-muted">Use availability, margin and case cost to make a fast top-up decision.</p>
-      <a class="cb-link" href="{{ contact }}">read the note <span class="cb-arrow" aria-hidden="true"></span></a>
-    </article>
-  </div>
-</section>
-
-<section class="cb-works">
-  <img class="cb-seal" src="catalog/view/image/craftboat/seal-lg.svg" alt="Craft Boat">
-  <p class="cb-kicker">How wholesale works</p>
-  <h2 class="cb-display">A clear path from <em>hello to reorder.</em></h2>
-  <p class="cb-muted">We review most accounts within two business days.</p>
-  <a class="cb-btn cb-btn--black" href="index.php?route=account/register&amp;language=en-gb&amp;account=wholesale">Open a wholesale account</a>
 </section>
 
 <section class="cb-retail">
@@ -359,24 +225,6 @@
   </div>
 </section>
 <script>
-(function () {
-  var track = document.getElementById('cb-depts');
-  var dots = document.querySelectorAll('.cb-depts__dots button');
-  if (track && dots.length && window.matchMedia('(max-width: 700px)').matches) {
-    var slides = track.querySelectorAll('.cb-dept');
-    function update() {
-      var index = Math.round(track.scrollLeft / track.clientWidth);
-      dots.forEach(function (dot, i) { dot.classList.toggle('is-on', i === index); });
-    }
-    track.addEventListener('scroll', update, { passive: true });
-    dots.forEach(function (dot, i) {
-      dot.addEventListener('click', function () {
-        var left = slides[i].getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft;
-        track.scrollTo({ left: left, behavior: 'smooth' });
-      });
-    });
-  }
-})();
 (function () {
   function bindHScroll(trackId, prevId, nextId, minStep) {
     var track = document.getElementById(trackId);
@@ -401,103 +249,55 @@
     window.addEventListener('resize', sync);
     sync();
   }
-  bindHScroll('cb-chips', 'cb-chips-prev', 'cb-chips-next', 220);
   bindHScroll('cb-cats', 'cb-cats-prev', 'cb-cats-next', 292);
+})();
+(function () {
+  var openBtn = document.getElementById('cb-making-play');
+  var modal = document.getElementById('cb-film');
+  var video = document.getElementById('cb-film-video');
+  if (!openBtn || !modal || !video) return;
+
+  function openFilm() {
+    var src = openBtn.getAttribute('data-film') || '';
+    if (!src) return;
+    video.poster = openBtn.getAttribute('data-poster') || '';
+    video.src = src;
+    modal.hidden = false;
+    document.body.classList.add('cb-film-open');
+    video.muted = false;
+    var play = video.play();
+    if (play && play.catch) play.catch(function () {});
+  }
+
+  function closeFilm() {
+    modal.hidden = true;
+    document.body.classList.remove('cb-film-open');
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  }
+
+  openBtn.addEventListener('click', openFilm);
+  modal.querySelectorAll('[data-film-close]').forEach(function (el) {
+    el.addEventListener('click', closeFilm);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !modal.hidden) closeFilm();
+  });
 })();
 </script>
 {% if show_register_popup %}
-<div class="cb-lead" id="cb-lead" hidden>
-  <button type="button" class="cb-lead__backdrop" data-lead-close aria-label="Close"></button>
-  <div class="cb-lead__dialog" role="dialog" aria-modal="true" aria-labelledby="cb-lead-title">
-    <button type="button" class="cb-lead__close" data-lead-close aria-label="Close">×</button>
-    <div class="cb-lead__media">
-      <img src="{{ lead_asset }}popup-products.png" alt="">
-    </div>
-    <div class="cb-lead__panel">
-      <p class="cb-lead__eyebrow">CRAFT BOAT WHOLESALE</p>
-      <h2 id="cb-lead-title">Create a wholesale account</h2>
-      <form class="cb-lead__form" id="cb-lead-form" action="{{ lead }}" method="post">
-        <label class="visually-hidden" for="cb-lead-email">Email address</label>
-        <input type="email" name="email" id="cb-lead-email" placeholder="Email address" required autocomplete="email">
-        <button type="submit" aria-label="Continue"><img src="{{ lead_asset }}popup-arrow.svg" alt=""></button>
-      </form>
-      <p class="cb-lead__error" id="cb-lead-error" hidden></p>
-      <p class="cb-lead__login">Already registered? <a href="{{ register_login }}"><u>Log in</u></a></p>
-    </div>
-  </div>
-</div>
 <script>
 (function () {
-  var modal = document.getElementById('cb-lead');
-  var form = document.getElementById('cb-lead-form');
-  var error = document.getElementById('cb-lead-error');
-  if (!modal) return;
-
-  function openLead() {
-    modal.hidden = false;
-    document.body.classList.add('cb-lead-open');
-    var input = document.getElementById('cb-lead-email');
-    if (input) setTimeout(function () { input.focus(); }, 50);
+  function openHelloPanel() {
+    var btn = document.querySelector('[data-hello-open]');
+    if (btn) btn.click();
   }
-
-  function closeLead() {
-    modal.hidden = true;
-    document.body.classList.remove('cb-lead-open');
-    if (error) {
-      error.hidden = true;
-      error.textContent = '';
-    }
+  if (document.getElementById('cb-preloader')) {
+    window.addEventListener('cb-preloader-done', openHelloPanel, { once: true });
+  } else {
+    document.addEventListener('DOMContentLoaded', openHelloPanel);
   }
-
-  document.querySelectorAll('[data-lead-close]').forEach(function (el) {
-    el.addEventListener('click', closeLead);
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeLead();
-  });
-
-  if (form) {
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var emailInput = form.querySelector('[name="email"]');
-      var email = (emailInput && emailInput.value ? emailInput.value : '').trim();
-      var submitBtn = form.querySelector('[type="submit"]');
-      if (submitBtn) submitBtn.disabled = true;
-      fetch(form.action, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
-        body: 'email=' + encodeURIComponent(email),
-        credentials: 'same-origin'
-      }).then(function (r) { return r.json(); }).then(function (json) {
-        if (json.redirect) {
-          window.location.href = json.redirect;
-          return;
-        }
-        if (submitBtn) submitBtn.disabled = false;
-        var message = json.error || 'Something went wrong. Please try again.';
-        if (json.login) message = message + ' <a href="' + json.login + '">Log in</a>';
-        if (error) {
-          error.hidden = false;
-          error.innerHTML = message;
-        }
-      }).catch(function () {
-        if (submitBtn) submitBtn.disabled = false;
-        if (error) {
-          error.hidden = false;
-          error.textContent = 'Something went wrong. Please try again.';
-        }
-      });
-    });
-  }
-
-  function openWhenReady() {
-    if (document.getElementById('cb-preloader')) {
-      window.addEventListener('cb-preloader-done', openLead, { once: true });
-      return;
-    }
-    openLead();
-  }
-  openWhenReady();
 })();
 </script>
 {% endif %}

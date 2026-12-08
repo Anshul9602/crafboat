@@ -1,0 +1,238 @@
+<div class="cb-trade-status">
+  <div class="cb-trade-status__inner">
+    {% if order_remaining > 0 %}
+    <span><strong>{{ order_remaining_f }} more</strong> to reach your {{ order_minimum_f }} minimum</span>
+    {% else %}
+    <span><strong>Opening minimum met</strong> — you can check out when ready</span>
+    {% endif %}
+    <span>{{ status_handmade }}</span>
+    <span>{{ status_ready }}</span>
+  </div>
+</div>
+
+<div class="cb-trade" id="assortment">
+  <aside class="cb-trade__filters" aria-label="Filters">
+    {% if filter_categories %}
+    <div class="cb-trade__group">
+      <div class="cb-trade__label">Category</div>
+      {% for cat in filter_categories %}
+      <label class="cb-trade__check">
+        <input type="checkbox" data-filter="category" value="{{ cat.key }}">
+        <span>{{ cat.label }} <em>({{ cat.count }})</em></span>
+      </label>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if filter_crafts %}
+    <div class="cb-trade__group">
+      <div class="cb-trade__label">Craft</div>
+      {% for craft in filter_crafts %}
+      <label class="cb-trade__check">
+        <input type="checkbox" data-filter="craft" value="{{ craft.key }}">
+        <span>{{ craft.label }} <em>({{ craft.count }})</em></span>
+      </label>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if filter_colors %}
+    <div class="cb-trade__group">
+      <div class="cb-trade__label">Curated Collection</div>
+      <div class="cb-trade__swatches">
+        {% for color in filter_colors %}
+        <button type="button" class="cb-trade__dot" data-filter-color="{{ color.name|lower }}" aria-label="{{ color.name }} ({{ color.count }})" title="{{ color.name }} ({{ color.count }})" style="background:{{ color.bg }}"></button>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {% if filter_has_ready or filter_has_made %}
+    <div class="cb-trade__group">
+      <div class="cb-trade__label">Availability</div>
+      {% if filter_has_ready %}
+      <label class="cb-trade__check"><input type="checkbox" data-filter="ready" value="1"{% if availability == 'ready' %} checked{% endif %}> <span>Ready to ship</span></label>
+      {% endif %}
+      {% if filter_has_made %}
+      <label class="cb-trade__check"><input type="checkbox" data-filter="made" value="1"{% if availability == 'made' %} checked{% endif %}> <span>Made to order</span></label>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if filter_prices %}
+    <div class="cb-trade__group">
+      <div class="cb-trade__label">Wholesale price</div>
+      {% for band in filter_prices %}
+      <label class="cb-trade__check">
+        <input type="checkbox" data-filter="price" data-min="{{ band.min }}" data-max="{{ band.max }}">
+        <span>{{ band.label }} <em>({{ band.count }})</em></span>
+      </label>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="cb-trade__help">
+      <div class="cb-trade__help-script">need help choosing?</div>
+      <div>Ask our studio for a starter edit for your store.</div>
+      <a href="{{ contact }}">Message the studio</a>
+    </div>
+  </aside>
+
+  <main class="cb-trade__main">
+    <div class="cb-trade__head">
+      <div>
+        <div class="cb-trade__crumb"><a href="{{ breadcrumb_home }}">Home</a> / {{ heading_title }}</div>
+        <h1>{{ heading_title }}</h1>
+      </div>
+      <form class="cb-trade__sort" method="get" action="index.php">
+        {% if path %}
+        <input type="hidden" name="route" value="product/category">
+        <input type="hidden" name="path" value="{{ path }}">
+        {% else %}
+        <input type="hidden" name="route" value="product/collection">
+        <input type="hidden" name="collection" value="{{ collection.code|default('') }}">
+        {% endif %}
+        <input type="hidden" name="language" value="{{ language|default('en-gb') }}">
+        <input type="hidden" name="availability" value="{{ availability }}">
+        <label>Sort
+          <select name="sort" onchange="this.form.submit()">
+            <option value="newest"{% if sort_key == 'newest' or sort == 'newest' %} selected{% endif %}>Newest first</option>
+            <option value="featured"{% if sort_key == 'featured' or sort == 'featured' %} selected{% endif %}>Bestsellers</option>
+            <option value="price_asc"{% if sort_key == 'price_asc' or sort == 'price_asc' %} selected{% endif %}>Price, low to high</option>
+            <option value="price_desc"{% if sort_key == 'price_desc' or sort == 'price_desc' %} selected{% endif %}>Price, high to low</option>
+            <option value="name_asc"{% if sort_key == 'name_asc' or sort == 'name_asc' %} selected{% endif %}>A to Z</option>
+          </select>
+        </label>
+      </form>
+    </div>
+
+    <div class="cb-trade__grid" id="cb-trade-grid">
+      {% for product in cards %}
+      <article class="cb-trade-card" data-name="{{ product.name|lower }}" data-category="{{ product.name|lower }} {{ product.category|lower }} {{ product.collection|lower }}" data-craft="{{ product.craft_key }}" data-wait="{{ product.wait ? '1' : '0' }}" data-price="{{ product.wholesale_value|default(0) }}" data-colors="{% for s in product.swatches %}{{ s.name|lower }} {% endfor %}{{ product.collection|lower }}">
+        <a class="cb-trade-card__media" href="{{ product.href }}">
+          <img src="{{ product.image }}" alt="{{ product.name }}">
+          <span class="cb-trade-card__tag">{{ product.tag_label }}</span>
+        </a>
+        <a class="cb-trade-card__name" href="{{ product.href }}">{{ product.name }}</a>
+        {% if product.swatches %}
+        <div class="cb-trade-card__swatches">
+          {% for swatch in product.swatches %}
+          <span title="{{ swatch.name }}" style="background:{{ swatch.bg }}"></span>
+          {% endfor %}
+          {% if product.swatch_more %}<em>{{ product.swatch_more }}</em>{% endif %}
+        </div>
+        {% endif %}
+        <div class="cb-trade-card__price">
+          {% if product.wholesale_price %}
+          <strong>{{ product.wholesale_price }}</strong>
+          {% if product.msrp %}<span>MSRP {{ product.msrp }}</span>{% endif %}
+          {% else %}
+          <strong>Price locked</strong>
+          {% endif %}
+        </div>
+        <div class="cb-trade-card__meta">Min. {{ product.minimum }} · {{ product.ship_short }}</div>
+        <div class="cb-trade-card__actions">
+          <div class="cb-trade-qty" data-min="{{ product.minimum }}">
+            <button type="button" data-qty="-1" aria-label="Less">−</button>
+            <input type="number" value="{{ product.minimum }}" min="{{ product.minimum }}" step="{{ product.minimum }}" aria-label="Quantity">
+            <button type="button" data-qty="1" aria-label="More">+</button>
+          </div>
+          <form class="cb-trade-card__add" action="{{ cart_add }}" method="post" data-oc-toggle="ajax">
+            <input type="hidden" name="product_id" value="{{ product.product_id }}">
+            <input type="hidden" name="quantity" value="{{ product.minimum }}" data-qty-input>
+            <button type="submit">Add to cart</button>
+          </form>
+          <button type="button" class="cb-trade-card__save cb-heart" data-wishlist="{{ product.product_id }}" aria-label="Save">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"></path></svg>
+          </button>
+        </div>
+      </article>
+      {% else %}
+      <p class="cb-trade__empty">No products in this view yet.</p>
+      {% endfor %}
+    </div>
+    {% if pagination %}
+    <div class="cb-trade__more">{{ pagination }}</div>
+    {% endif %}
+  </main>
+</div>
+<script>
+(function () {
+  var root = document.querySelector('.cb-trade');
+  if (!root) return;
+  var cards = Array.prototype.slice.call(root.querySelectorAll('.cb-trade-card'));
+
+  root.addEventListener('click', function (e) {
+    var qtyBtn = e.target.closest('[data-qty]');
+    if (qtyBtn) {
+      var wrap = qtyBtn.closest('.cb-trade-qty');
+      var input = wrap && wrap.querySelector('input');
+      var formQty = wrap && wrap.parentElement.querySelector('[data-qty-input]');
+      var min = Number((wrap && wrap.getAttribute('data-min')) || 1);
+      var step = min;
+      var next = Number(input.value || min) + (Number(qtyBtn.getAttribute('data-qty')) * step);
+      if (next < min) next = min;
+      input.value = next;
+      if (formQty) formQty.value = next;
+      return;
+    }
+    var color = e.target.closest('[data-filter-color]');
+    if (color) {
+      color.classList.toggle('is-on');
+      applyFilters();
+    }
+  });
+
+  root.querySelectorAll('[data-filter]').forEach(function (el) {
+    el.addEventListener('change', applyFilters);
+  });
+
+  function checked(name) {
+    return Array.prototype.slice.call(root.querySelectorAll('[data-filter="' + name + '"]:checked'));
+  }
+
+  function applyFilters() {
+    var cats = checked('category').map(function (el) { return el.value; });
+    var crafts = checked('craft').map(function (el) { return el.value; });
+    var prices = checked('price');
+    var readyEl = root.querySelector('[data-filter="ready"]');
+    var madeEl = root.querySelector('[data-filter="made"]');
+    var ready = !!(readyEl && readyEl.checked);
+    var made = !!(madeEl && madeEl.checked);
+    var colors = Array.prototype.slice.call(root.querySelectorAll('[data-filter-color].is-on')).map(function (el) {
+      return el.getAttribute('data-filter-color');
+    });
+    var visible = 0;
+
+    cards.forEach(function (card) {
+      var ok = true;
+      var hay = card.getAttribute('data-category') || '';
+      var craft = card.getAttribute('data-craft') || '';
+      var wait = card.getAttribute('data-wait') === '1';
+      var price = Number(card.getAttribute('data-price') || 0);
+      var colorHay = card.getAttribute('data-colors') || '';
+
+      if (cats.length) ok = cats.some(function (c) { return hay.indexOf(c) !== -1; });
+      if (ok && crafts.length) ok = crafts.some(function (c) { return craft.indexOf(c) !== -1; });
+      if (ok && ready && !made) ok = !wait;
+      if (ok && made && !ready) ok = wait;
+      if (ok && prices.length) {
+        ok = prices.some(function (el) {
+          var min = Number(el.getAttribute('data-min') || 0);
+          var max = Number(el.getAttribute('data-max') || 0);
+          if (max > 0) return price >= min && price < max;
+          return price >= min;
+        });
+      }
+      if (ok && colors.length) ok = colors.some(function (c) { return colorHay.indexOf(c) !== -1; });
+
+      card.hidden = !ok;
+      if (ok) visible++;
+    });
+
+    var empty = root.querySelector('.cb-trade__empty-filter');
+    if (!empty) {
+      empty = document.createElement('p');
+      empty.className = 'cb-trade__empty cb-trade__empty-filter';
+      empty.textContent = 'No pieces match these filters.';
+      root.querySelector('#cb-trade-grid').appendChild(empty);
+    }
+    empty.hidden = visible > 0 || !cards.length;
+  }
+})();
+</script>

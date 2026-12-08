@@ -66,7 +66,179 @@ class Trade extends \Opencart\System\Engine\Model {
 	}
 
 	public function canAccessCatalog(): bool {
-		return $this->hasTradeRole();
+		// Moment 1: catalogue is open to browse; prices unlock after sign-in.
+		return true;
+	}
+
+	/**
+	 * Shared chrome for logged-in wholesale catalog / collection pages.
+	 *
+	 * @param array<int, array<string, mixed>> $cards
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function getCatalogChrome(array $cards = []): array {
+		$opening = 500.0;
+		$cart_total = 0.0;
+
+		if ($this->customer->isLogged() && $this->cart->hasProducts()) {
+			foreach ($this->cart->getProducts() as $product) {
+				$cart_total += (float)$product['total'];
+			}
+		}
+
+		$remaining = max(0, $opening - $cart_total);
+
+		$category_defs = [
+			['label' => 'Lamp shades', 'key' => 'lamp'],
+			['label' => 'Jewelry & keepsake boxes', 'key' => 'jewelry'],
+			['label' => 'Picture frames', 'key' => 'frame'],
+			['label' => 'Decorative trays', 'key' => 'tray'],
+			['label' => 'Baskets & bins', 'key' => 'basket'],
+			['label' => 'Desk trays', 'key' => 'desk tray'],
+			['label' => 'Desk organizers', 'key' => 'organizer'],
+			['label' => 'Tissue box covers', 'key' => 'tissue'],
+			['label' => 'Table linens', 'key' => 'linen'],
+			['label' => 'Throw pillows', 'key' => 'pillow'],
+			['label' => 'Gift wrapping', 'key' => 'gift']
+		];
+
+		$craft_defs = ['Hand marbled', 'Block printed', 'Handmade paper', 'Embroidered', 'Natural dyed', 'Handwoven', 'Quilted', 'Handmade'];
+		$color_defs = [
+			['name' => 'Harbour Blue', 'bg' => '#2E4A6B'],
+			['name' => 'Garnet Red', 'bg' => '#7A2E2A'],
+			['name' => 'Celadon Green', 'bg' => '#3F5E4A'],
+			['name' => 'Lilac', 'bg' => '#5B4A72'],
+			['name' => 'Canary', 'bg' => '#D9B23A'],
+			['name' => 'Moss Green', 'bg' => '#5E6B3A'],
+			['name' => 'Ocean', 'bg' => '#2F6F7A'],
+			['name' => 'Saffron', 'bg' => '#C98A2E'],
+			['name' => 'Indigo', 'bg' => '#3D4F7A'],
+			['name' => 'Ivory', 'bg' => '#F3EADF'],
+			['name' => 'Natural', 'bg' => '#D9CBB2'],
+			['name' => 'Black', 'bg' => '#2F3133'],
+			['name' => 'White', 'bg' => '#F7F4EE']
+		];
+		$price_defs = [
+			['label' => 'Under $10', 'max' => 10, 'min' => 0],
+			['label' => '$10 – $25', 'max' => 25, 'min' => 10],
+			['label' => '$25 and up', 'max' => 0, 'min' => 25]
+		];
+
+		$categories = [];
+		$crafts = [];
+		$colors = [];
+		$prices = [];
+		$has_ready = false;
+		$has_made = false;
+
+		foreach ($category_defs as $cat) {
+			$count = 0;
+
+			foreach ($cards as $card) {
+				$hay = oc_strtolower((string)($card['name'] ?? '') . ' ' . (string)($card['category'] ?? '') . ' ' . (string)($card['collection'] ?? ''));
+
+				if (str_contains($hay, $cat['key'])) {
+					$count++;
+				}
+			}
+
+			if ($count > 0) {
+				$cat['count'] = $count;
+				$categories[] = $cat;
+			}
+		}
+
+		foreach ($craft_defs as $craft) {
+			$key = oc_strtolower($craft);
+			$count = 0;
+
+			foreach ($cards as $card) {
+				$craft_key = oc_strtolower((string)($card['craft_key'] ?? $card['craft'] ?? ''));
+				$hay = oc_strtolower((string)($card['name'] ?? '') . ' ' . (string)($card['collection'] ?? ''));
+
+				if ($craft_key === $key || str_contains($craft_key, $key) || str_contains($hay, $key)) {
+					$count++;
+				}
+			}
+
+			if ($count > 0) {
+				$crafts[] = ['label' => $craft, 'key' => $key, 'count' => $count];
+			}
+		}
+
+		foreach ($color_defs as $color) {
+			$key = oc_strtolower($color['name']);
+			$count = 0;
+
+			foreach ($cards as $card) {
+				$hay = oc_strtolower((string)($card['name'] ?? '') . ' ' . (string)($card['collection'] ?? ''));
+
+				foreach (($card['swatches'] ?? []) as $swatch) {
+					$hay .= ' ' . oc_strtolower((string)($swatch['name'] ?? ''));
+				}
+
+				if (str_contains($hay, $key)) {
+					$count++;
+				}
+			}
+
+			if ($count > 0) {
+				$color['count'] = $count;
+				$colors[] = $color;
+			}
+		}
+
+		foreach ($price_defs as $band) {
+			$count = 0;
+
+			foreach ($cards as $card) {
+				$price = (float)($card['wholesale_value'] ?? 0);
+
+				if ($price <= 0) {
+					continue;
+				}
+
+				$min = (float)$band['min'];
+				$max = (float)$band['max'];
+
+				if ($max > 0) {
+					if ($price >= $min && $price < $max) {
+						$count++;
+					}
+				} elseif ($price >= $min) {
+					$count++;
+				}
+			}
+
+			if ($count > 0) {
+				$band['count'] = $count;
+				$prices[] = $band;
+			}
+		}
+
+		foreach ($cards as $card) {
+			if (!empty($card['wait'])) {
+				$has_made = true;
+			} else {
+				$has_ready = true;
+			}
+		}
+
+		return [
+			'order_minimum'     => $opening,
+			'order_remaining'   => $remaining,
+			'order_remaining_f' => '$' . number_format($remaining, $remaining == floor($remaining) ? 0 : 2),
+			'order_minimum_f'   => '$' . number_format($opening, 0),
+			'status_handmade'   => 'Every piece made by hand in Jaipur',
+			'status_ready'      => 'Ready-stock ships in 3–5 days',
+			'filter_categories' => $categories,
+			'filter_crafts'     => $crafts,
+			'filter_colors'     => $colors,
+			'filter_prices'     => $prices,
+			'filter_has_ready'  => $has_ready,
+			'filter_has_made'   => $has_made
+		];
 	}
 
 	public function needsBusinessProfile(): bool {

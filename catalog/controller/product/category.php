@@ -28,12 +28,6 @@ class Category extends \Opencart\System\Engine\Controller {
 			return null;
 		}
 
-		if ($this->model_account_trade->requiresCompletion()) {
-			$this->response->redirect($this->url->link('account/complete', 'language=' . $language . '&customer_token=' . ($this->session->data['customer_token'] ?? ''), true));
-
-			return null;
-		}
-
 		if (isset($this->request->get['path'])) {
 			$path = (string)$this->request->get['path'];
 		} else {
@@ -313,12 +307,12 @@ class Category extends \Opencart\System\Engine\Controller {
 					'image'      => 'image/' . $image,
 					'href'       => $href,
 					'badge'      => in_array('new', $tags, true) ? 'new' : (in_array('bestseller', $tags, true) ? 'bestseller' : 'ready'),
-					'ship'       => $made ? 'Made to order · Ships in 10–12 days' : 'Ready to ship · Dispatches in 3–5 days',
+					'ship'       => $made ? 'Made to order - Ships in 10-12 days' : 'Ready to ship - Dispatches in 3-5 days',
 					'wait'       => $made
 				];
 			}
 
-			$data['cards'] = $this->model_catalog_product->withRolePrices($data['cards']);
+			$data['cards'] = $this->model_catalog_product->enrichListingCards($this->model_catalog_product->withRolePrices($data['cards']));
 
 			$url = '';
 
@@ -489,7 +483,7 @@ class Category extends \Opencart\System\Engine\Controller {
 			$data['banners'] = $this->model_design_banner->getPageBanners((string)$category_info['name']);
 			$data['summary'] = trim(strip_tags(html_entity_decode($category_info['description'], ENT_QUOTES, 'UTF-8')));
 			$data['assortment'] = 'The ' . $category_info['name'] . ' assortment';
-			$data['register'] = $this->url->link('account/register', 'language=' . $language . '&account=trade');
+			$data['register'] = $this->url->link('common/home', 'language=' . $language . '&hello=1');
 			$data['logged'] = $this->customer->isLogged();
 			$data['login'] = $this->url->link('account/login', 'language=' . $language);
 			$data['account'] = $this->url->link('account/account', 'language=' . $language . (isset($this->session->data['customer_token']) ? '&customer_token=' . $this->session->data['customer_token'] : ''));
@@ -510,6 +504,14 @@ class Category extends \Opencart\System\Engine\Controller {
 			$data['filter_all'] = $this->url->link('product/category', 'language=' . $language . '&path=' . $request_path . '&availability=all' . $sort_keep);
 			$data['filter_ready'] = $this->url->link('product/category', 'language=' . $language . '&path=' . $request_path . '&availability=ready' . $sort_keep);
 			$data['filter_made'] = $this->url->link('product/category', 'language=' . $language . '&path=' . $request_path . '&availability=made' . $sort_keep);
+			$data['cart_add'] = $this->url->link('checkout/cart.add', 'language=' . $language);
+			$data['contact'] = $this->url->link('information/contact', 'language=' . $language);
+			$data['can_buy'] = $this->model_account_trade->hasTradeRole();
+			$data['trade_layout'] = $data['can_buy'];
+			$data['language'] = $language;
+			$data['breadcrumb_home'] = $this->url->link('common/home', 'language=' . $language);
+			$data['heading_title'] = $category_info['name'];
+			$data += $this->model_account_trade->getCatalogChrome($data['cards']);
 
 			$data['column_left'] = '';
 			$data['column_right'] = $this->load->controller('common/column_right');

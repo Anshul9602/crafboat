@@ -116,6 +116,10 @@ class Footer extends \Opencart\System\Engine\Controller {
 		$data['scripts'] = $this->document->getScripts('footer');
 		$data['logged'] = $this->customer->isLogged();
 		$data['login'] = $this->url->link('account/login', 'language=' . $this->config->get('config_language'));
+		$data['hello_action'] = $this->url->link('account/register.hello', 'language=' . $this->config->get('config_language'));
+		$data['register_login'] = $this->url->link('account/register', 'language=' . $this->config->get('config_language') . '&account=login');
+		$data['retail_store'] = 'https://www.seedsofanaar.com/';
+		$data['hello_asset'] = 'catalog/view/image/craftboat/';
 		$data['wishlist_add'] = $this->url->link('account/wishlist.add', 'language=' . $this->config->get('config_language'));
 		$data['wishlist_remove'] = $this->url->link('account/wishlist.remove', 'language=' . $this->config->get('config_language'));
 		$saved_ids = [];

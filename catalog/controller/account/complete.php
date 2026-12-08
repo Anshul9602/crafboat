@@ -2,7 +2,7 @@
 namespace Opencart\Catalog\Controller\Account;
 
 /**
- * Complete trade / wholesale account details after email lead signup.
+ * Moment 2 — four short business questions at first checkout.
  */
 class Complete extends \Opencart\System\Engine\Controller {
 	/**
@@ -20,33 +20,35 @@ class Complete extends \Opencart\System\Engine\Controller {
 
 		$this->load->model('account/trade');
 
-		if (!$this->model_account_trade->requiresCompletion()) {
-			$this->response->redirect($this->url->link('common/home', 'language=' . $language . '&customer_token=' . ($this->session->data['customer_token'] ?? ''), true));
+		if (!empty($this->session->data['cb_moment2_done'])) {
+			unset($this->session->data['cb_moment2_done']);
+			$this->done();
 
 			return;
 		}
 
-		$this->document->setTitle('Complete your wholesale account');
+		if (!$this->model_account_trade->requiresCompletion()) {
+			$redirect = (string)($this->session->data['redirect'] ?? '');
+			unset($this->session->data['redirect']);
+			$this->response->redirect($redirect !== '' ? $redirect : $this->url->link('common/home', 'language=' . $language . '&customer_token=' . ($this->session->data['customer_token'] ?? ''), true));
+
+			return;
+		}
+
+		$this->document->setTitle('A few details before checkout');
 
 		$this->session->data['complete_token'] = oc_token(26);
-		$this->session->data['upload_token'] = oc_token(32);
 
 		$profile = $this->model_account_trade->getProfile((int)$this->customer->getId());
 
-		$data['heading_title'] = 'Complete your wholesale account';
-		$data['intro'] = 'Add your trade details to unlock wholesale pricing and the full catalog.';
 		$data['save'] = $this->url->link('account/complete.save', 'language=' . $language . '&complete_token=' . $this->session->data['complete_token'] . '&customer_token=' . ($this->session->data['customer_token'] ?? ''));
-		$data['upload'] = $this->url->link('tool/upload', 'language=' . $language . '&upload_token=' . $this->session->data['upload_token']);
-		$data['error_upload_size'] = sprintf('File size must be under %smb', $this->config->get('config_file_max_size'));
-		$data['config_file_max_size'] = ((int)$this->config->get('config_file_max_size') * 1024 * 1024);
 		$data['language'] = $language;
-		$data['country'] = $this->url->link('localisation/country', 'language=' . $language);
-		$data['email'] = $this->customer->getEmail();
+		$data['firstname'] = $this->customer->getFirstName();
+		$data['lastname'] = $this->customer->getLastName() === 'Wholesale' ? '' : $this->customer->getLastName();
 		$data['telephone'] = $this->customer->getTelephone();
 		$data['company'] = (string)($profile['company'] ?? '');
 		$data['contact'] = (string)($profile['contact'] ?? trim($this->customer->getFirstName() . ' ' . $this->customer->getLastName()));
 		$data['gstin'] = (string)($profile['gstin'] ?? '');
-		$data['pan'] = (string)($profile['pan'] ?? '');
 		$data['business_type'] = (string)($profile['business_type'] ?? '');
 		$data['monthly_purchase'] = (string)($profile['monthly_purchase'] ?? '');
 		$data['stores'] = (string)($profile['stores'] ?? '');
@@ -54,24 +56,98 @@ class Complete extends \Opencart\System\Engine\Controller {
 		$data['billing_address'] = (string)($profile['billing_address'] ?? '');
 		$data['billing_city'] = (string)($profile['billing_city'] ?? '');
 		$data['billing_postcode'] = (string)($profile['billing_postcode'] ?? '');
-		$data['reference'] = (string)($profile['reference'] ?? '');
-		$data['trade_license'] = (string)($profile['trade_license'] ?? '');
-		$data['pan_document'] = (string)($profile['pan_document'] ?? '');
-		$data['cheque'] = (string)($profile['cheque'] ?? '');
-		$data['shipping_same'] = !isset($profile['shipping_same']) || (int)$profile['shipping_same'] === 1;
-		$data['business_types'] = ['Retailer', 'Wholesaler', 'Distributor', 'Reseller', 'Other'];
+		$data['billing_country_id'] = 0;
+		$data['billing_zone_id'] = 0;
+		$data['reference'] = (string)($profile['reference'] ?? 'Faire');
+		$data['stock_interests'] = (string)($profile['pan'] ?? '');
+		$data['has_street'] = str_contains($data['business_type'], 'Brick & mortar');
+		$data['sells_online'] = str_contains($data['business_type'], 'Online / pop-ups');
+
+		$data['business_types'] = [
+			'Concept store',
+			'Gift & stationery store',
+			'Museum store',
+			'Home decor store',
+			'Boutique hotel / hospitality',
+			'Interior designer',
+			'Online retailer',
+			'Market / pop-up',
+			'Florist',
+			'Bookstore',
+			'Gallery',
+			'Other'
+		];
+		$data['store_ages'] = ['Opening soon', '2026', '2025', '2022–2024', '2018–2021', 'Before 2018'];
+		$data['stock_interests_list'] = [
+			'Lamp shades',
+			'Jewelry & keepsake boxes',
+			'Picture frames',
+			'Decorative trays',
+			'Baskets & bins',
+			'Desk organizers',
+			'Table linens & pillows',
+			'Gift wrap & cards'
+		];
+		$data['sales_volumes'] = ['Under $100K', '$100K – $500K', '$500K – $1M', 'Over $1M'];
+		$data['find_us'] = ['Faire', 'Instagram', 'Trade show', 'Another store owner', 'Google', 'Other'];
 
 		$this->load->model('localisation/country');
 		$data['countries'] = $this->model_localisation_country->getCountries();
 
-		$data['column_left'] = $this->load->controller('common/column_left');
-		$data['column_right'] = $this->load->controller('common/column_right');
-		$data['content_top'] = $this->load->controller('common/content_top');
-		$data['content_bottom'] = $this->load->controller('common/content_bottom');
+		foreach ($data['countries'] as $country) {
+			if (strcasecmp((string)($profile['billing_country'] ?? ''), (string)$country['name']) === 0) {
+				$data['billing_country_id'] = (int)$country['country_id'];
+				break;
+			}
+		}
+
+		if (!$data['billing_country_id']) {
+			foreach ($data['countries'] as $country) {
+				if (strcasecmp((string)$country['name'], 'United States') === 0 || (string)$country['iso_code_2'] === 'US') {
+					$data['billing_country_id'] = (int)$country['country_id'];
+					break;
+				}
+			}
+		}
+
+		$data['column_left'] = '';
+		$data['column_right'] = '';
+		$data['content_top'] = '';
+		$data['content_bottom'] = '';
 		$data['footer'] = $this->load->controller('common/footer');
 		$data['header'] = $this->load->controller('common/header');
 
 		$this->response->setOutput($this->load->view('account/complete', $data));
+	}
+
+	/**
+	 * Welcome / done screen after Moment 2.
+	 *
+	 * @return void
+	 */
+	public function done(): void {
+		$language = (string)$this->config->get('config_language');
+
+		if (!$this->customer->isLogged()) {
+			$this->response->redirect($this->url->link('account/login', 'language=' . $language, true));
+
+			return;
+		}
+
+		$this->document->setTitle('Welcome aboard');
+
+		$redirect = (string)($this->session->data['redirect'] ?? '');
+		unset($this->session->data['redirect']);
+
+		$token = (string)($this->session->data['customer_token'] ?? '');
+		$data['firstname'] = $this->customer->getFirstName();
+		$data['continue'] = $redirect !== '' ? $redirect : $this->url->link('common/home', 'language=' . $language . ($token !== '' ? '&customer_token=' . $token : ''), true);
+		$data['continue_label'] = (str_contains($redirect, 'checkout') ? 'Continue to payment' : 'Start shopping');
+		$data['hello_asset'] = 'catalog/view/image/craftboat/';
+		$data['footer'] = $this->load->controller('common/footer');
+		$data['header'] = $this->load->controller('common/header');
+
+		$this->response->setOutput($this->load->view('account/complete_done', $data));
 	}
 
 	/**
@@ -96,199 +172,182 @@ class Complete extends \Opencart\System\Engine\Controller {
 		}
 
 		$post_info = $this->request->post + [
-			'company'          => '',
-			'contact'          => '',
-			'telephone'        => '',
-			'business_type'    => '',
-			'billing_address'  => '',
-			'billing_city'     => '',
-			'billing_postcode' => '',
+			'company'            => '',
+			'contact'            => '',
+			'firstname'          => '',
+			'lastname'           => '',
+			'telephone'          => '',
+			'business_type'      => '',
+			'stock_interests'    => '',
+			'has_street'         => 0,
+			'sells_online'       => 0,
+			'billing_address'    => '',
+			'billing_city'       => '',
+			'billing_postcode'   => '',
 			'billing_country_id' => 0,
-			'billing_zone_id'  => 0,
-			'shipping_same'    => 0,
-			'shipping_address' => '',
-			'shipping_city'    => '',
-			'shipping_postcode'=> '',
-			'shipping_country_id' => 0,
-			'shipping_zone_id' => 0,
-			'gstin'            => '',
-			'pan'              => '',
-			'monthly_purchase' => '',
-			'stores'           => '',
-			'website'          => '',
-			'reference'        => '',
-			'trade_license'    => '',
-			'pan_document'     => '',
-			'cheque'           => ''
+			'billing_zone_id'    => 0,
+			'shipping_same'      => 1,
+			'gstin'              => '',
+			'monthly_purchase'   => '',
+			'stores'             => '',
+			'website'            => '',
+			'reference'          => ''
 		];
 
 		if (!$json) {
+			$firstname = trim((string)$post_info['firstname']);
+			$lastname = trim((string)$post_info['lastname']);
 			$contact = trim((string)$post_info['contact']);
 
-			if (!preg_match('/^[\p{L}0-9][\p{L}0-9\s.&\'-]{1,254}$/u', trim((string)$post_info['company']))) {
-				$json['error']['company'] = 'Enter the company name using letters or numbers.';
+			if ($contact === '' && ($firstname !== '' || $lastname !== '')) {
+				$contact = trim($firstname . ' ' . $lastname);
 			}
 
-			if (!preg_match('/^[\p{L}][\p{L}\s.\'-]{1,127}$/u', $contact)) {
-				$json['error']['contact'] = 'Enter the contact person’s name.';
+			if ($firstname === '' && $contact !== '') {
+				$parts = preg_split('/\s+/', $contact, 2) ?: [];
+				$firstname = (string)($parts[0] ?? '');
+				$lastname = (string)($parts[1] ?? $firstname);
+			}
+
+			if (!preg_match('/^[\p{L}][\p{L}\s.\'-]{0,31}$/u', $firstname)) {
+				$json['error']['firstname'] = 'Enter your first name.';
+			}
+
+			if (!preg_match('/^[\p{L}][\p{L}\s.\'-]{0,31}$/u', $lastname)) {
+				$json['error']['lastname'] = 'Enter your last name.';
+			}
+
+			if (!preg_match('/^[\p{L}0-9][\p{L}0-9\s.&\'-]{1,254}$/u', trim((string)$post_info['company']))) {
+				$json['error']['company'] = 'Enter your store name.';
 			}
 
 			if (!$this->validPhone((string)$post_info['telephone'])) {
-				$json['error']['telephone'] = 'Enter a 10-digit mobile number.';
+				$json['error']['telephone'] = 'Enter a valid phone number.';
 			}
 
-			$business_types = ['Retailer', 'Wholesaler', 'Distributor', 'Reseller', 'Other'];
+			$types = array_values(array_filter(array_map('trim', explode('|', (string)$post_info['business_type']))));
 
-			if (!in_array((string)$post_info['business_type'], $business_types, true)) {
-				$json['error']['business_type'] = 'Select a business type.';
+			if (!$types) {
+				$json['error']['business_type'] = 'Choose at least one business type.';
 			}
 
-			if (!preg_match('/[\p{L}]/u', trim((string)$post_info['billing_address'])) || !oc_validate_length(trim((string)$post_info['billing_address']), 5, 255)) {
-				$json['error']['billing_address'] = 'Enter a billing address.';
+			if (!empty($post_info['has_street'])) {
+				$types[] = 'Brick & mortar';
+			}
+
+			if (!empty($post_info['sells_online'])) {
+				$types[] = 'Online / pop-ups';
+			}
+
+			$post_info['business_type'] = implode('|', array_unique($types));
+
+			if (!preg_match('/[\p{L}0-9]/u', trim((string)$post_info['billing_address'])) || !oc_validate_length(trim((string)$post_info['billing_address']), 3, 255)) {
+				$json['error']['billing_address'] = 'Enter a store address.';
 			}
 
 			if (!preg_match('/^[\p{L}][\p{L}\s.\'-]{1,63}$/u', trim((string)$post_info['billing_city']))) {
-				$json['error']['billing_city'] = 'Enter a city name.';
+				$json['error']['billing_city'] = 'Enter a city.';
 			}
 
-			if (!$this->validPin((string)$post_info['billing_postcode'])) {
-				$json['error']['billing_postcode'] = 'Enter a 6-digit PIN.';
-			}
-
-			if (!$this->validGstin((string)$post_info['gstin'])) {
-				$json['error']['gstin'] = 'Enter a valid GSTIN, for example 22AAAAA0000A1Z5.';
-			}
-
-			if (!$this->validPan((string)$post_info['pan'])) {
-				$json['error']['pan'] = 'Enter a valid PAN, for example ABCDE1234F.';
-			}
-
-			if (!$this->validAmount((string)$post_info['monthly_purchase'])) {
-				$json['error']['monthly_purchase'] = 'Expected monthly purchase must be a number.';
-			}
-
-			if (!preg_match('/^[1-9][0-9]{0,4}$/', trim((string)$post_info['stores']))) {
-				$json['error']['stores'] = 'Number of stores must be a whole number.';
+			if (!oc_validate_length(trim((string)$post_info['billing_postcode']), 2, 16)) {
+				$json['error']['billing_postcode'] = 'Enter a postcode.';
 			}
 
 			$website = trim((string)$post_info['website']);
 
 			if ($website !== '' && !$this->validWebsite($website)) {
-				$json['error']['website'] = 'Enter a valid website, or leave it blank.';
+				$json['error']['website'] = 'Enter a website or Instagram handle, or leave blank.';
 			}
 
 			$this->load->model('localisation/country');
 			$this->load->model('localisation/zone');
 
 			$billing_country = $this->model_localisation_country->getCountry((int)$post_info['billing_country_id']);
-			$billing_zone = $this->model_localisation_zone->getZone((int)$post_info['billing_zone_id']);
 
 			if (!$billing_country) {
 				$json['error']['billing_country'] = 'Select a country.';
 			}
 
-			if (!$billing_zone || (int)$billing_zone['country_id'] !== (int)($billing_country['country_id'] ?? 0)) {
-				$json['error']['billing_zone'] = 'Select a state.';
-			}
+			$billing_zone = [];
 
-			$shipping_same = !empty($post_info['shipping_same']);
+			if ($billing_country) {
+				$zones = $this->model_localisation_zone->getZonesByCountryId((int)$billing_country['country_id']);
 
-			if (!$shipping_same) {
-				if (!preg_match('/[\p{L}]/u', trim((string)$post_info['shipping_address'])) || !oc_validate_length(trim((string)$post_info['shipping_address']), 5, 255)) {
-					$json['error']['shipping_address'] = 'Enter a shipping address.';
-				}
+				if ($zones) {
+					$zone_id = (int)$post_info['billing_zone_id'];
 
-				if (!preg_match('/^[\p{L}][\p{L}\s.\'-]{1,63}$/u', trim((string)$post_info['shipping_city']))) {
-					$json['error']['shipping_city'] = 'Enter a shipping city name.';
-				}
+					foreach ($zones as $zone) {
+						if ((int)$zone['zone_id'] === $zone_id) {
+							$billing_zone = $zone;
+							break;
+						}
+					}
 
-				if (!$this->validPin((string)$post_info['shipping_postcode'])) {
-					$json['error']['shipping_postcode'] = 'Enter a 6-digit shipping PIN.';
-				}
-
-				$shipping_country = $this->model_localisation_country->getCountry((int)$post_info['shipping_country_id']);
-				$shipping_zone = $this->model_localisation_zone->getZone((int)$post_info['shipping_zone_id']);
-
-				if (!$shipping_country) {
-					$json['error']['shipping_country'] = 'Select a shipping country.';
-				}
-
-				if (!$shipping_zone || (int)$shipping_zone['country_id'] !== (int)($shipping_country['country_id'] ?? 0)) {
-					$json['error']['shipping_zone'] = 'Select a shipping state.';
+					if (!$billing_zone) {
+						$billing_zone = $zones[0];
+					}
 				}
 			}
 
-			$this->load->model('tool/upload');
-
-			foreach (['trade_license' => 'Trade license / GST certificate', 'pan_document' => 'PAN / business document'] as $field => $label) {
-				$upload_error = $this->documentError((string)$post_info[$field], true);
-
-				if ($upload_error) {
-					$json['error'][$field] = $label . ' ' . $upload_error;
-				}
-			}
-
-			if (!empty($post_info['cheque'])) {
-				$upload_error = $this->documentError((string)$post_info['cheque'], false);
-
-				if ($upload_error) {
-					$json['error']['cheque'] = 'Cancelled cheque ' . $upload_error;
-				}
-			}
+			$post_info['_firstname'] = $firstname;
+			$post_info['_lastname'] = $lastname;
+			$post_info['_contact'] = $contact !== '' ? $contact : trim($firstname . ' ' . $lastname);
+			$post_info['_billing_country'] = $billing_country;
+			$post_info['_billing_zone'] = $billing_zone;
 		}
 
 		if (!$json) {
-			$contact = trim((string)$post_info['contact']);
-			$contact_parts = preg_split('/\s+/', $contact, 2) ?: [];
-			$firstname = oc_substr($contact_parts[0] ?? '', 0, 32);
-			$lastname = oc_substr(($contact_parts[1] ?? '') !== '' ? $contact_parts[1] : ($contact_parts[0] ?? ''), 0, 32);
+			$firstname = (string)$post_info['_firstname'];
+			$lastname = (string)$post_info['_lastname'];
+			$contact = (string)$post_info['_contact'];
+			$billing_country = $post_info['_billing_country'];
+			$billing_zone = $post_info['_billing_zone'];
 
 			$this->load->model('account/customer');
 			$this->model_account_customer->editCustomer((int)$this->customer->getId(), [
-				'firstname'    => $firstname,
-				'lastname'     => $lastname,
+				'firstname'    => oc_substr($firstname, 0, 32),
+				'lastname'     => oc_substr($lastname, 0, 32),
 				'email'        => $this->customer->getEmail(),
 				'telephone'    => trim((string)$post_info['telephone']),
 				'custom_field' => []
 			]);
 
-			$shipping_same = !empty($post_info['shipping_same']);
-			$billing_country = $this->model_localisation_country->getCountry((int)$post_info['billing_country_id']);
-			$billing_zone = $this->model_localisation_zone->getZone((int)$post_info['billing_zone_id']);
-			$shipping_country = $shipping_same ? $billing_country : $this->model_localisation_country->getCountry((int)$post_info['shipping_country_id']);
-			$shipping_zone = $shipping_same ? $billing_zone : $this->model_localisation_zone->getZone((int)$post_info['shipping_zone_id']);
+			$address = trim((string)$post_info['billing_address']);
+			$city = trim((string)$post_info['billing_city']);
+			$postcode = trim((string)$post_info['billing_postcode']);
 
 			$this->model_account_trade->addProfile((int)$this->customer->getId(), [
 				'company'           => trim((string)$post_info['company']),
 				'contact'           => $contact,
 				'gstin'             => trim((string)$post_info['gstin']),
-				'pan'               => trim((string)$post_info['pan']),
+				'pan'               => trim((string)$post_info['stock_interests']),
 				'business_type'     => (string)$post_info['business_type'],
 				'monthly_purchase'  => trim((string)$post_info['monthly_purchase']),
 				'stores'            => trim((string)$post_info['stores']),
 				'website'           => trim((string)$post_info['website']),
-				'billing_address'   => trim((string)$post_info['billing_address']),
-				'billing_city'      => trim((string)$post_info['billing_city']),
-				'billing_postcode'  => trim((string)$post_info['billing_postcode']),
+				'billing_address'   => $address,
+				'billing_city'      => $city,
+				'billing_postcode'  => $postcode,
 				'billing_country'   => (string)($billing_country['name'] ?? ''),
 				'billing_zone'      => (string)($billing_zone['name'] ?? ''),
-				'shipping_same'     => $shipping_same ? 1 : 0,
-				'shipping_address'  => $shipping_same ? trim((string)$post_info['billing_address']) : trim((string)$post_info['shipping_address']),
-				'shipping_city'     => $shipping_same ? trim((string)$post_info['billing_city']) : trim((string)$post_info['shipping_city']),
-				'shipping_postcode' => $shipping_same ? trim((string)$post_info['billing_postcode']) : trim((string)$post_info['shipping_postcode']),
-				'shipping_country'  => (string)($shipping_country['name'] ?? ''),
-				'shipping_zone'     => (string)($shipping_zone['name'] ?? ''),
-				'trade_license'     => (string)$post_info['trade_license'],
-				'pan_document'      => (string)$post_info['pan_document'],
-				'cheque'            => (string)($post_info['cheque'] ?? ''),
+				'shipping_same'     => 1,
+				'shipping_address'  => $address,
+				'shipping_city'     => $city,
+				'shipping_postcode' => $postcode,
+				'shipping_country'  => (string)($billing_country['name'] ?? ''),
+				'shipping_zone'     => (string)($billing_zone['name'] ?? ''),
+				'trade_license'     => '',
+				'pan_document'      => '',
+				'cheque'            => '',
 				'reference'         => trim((string)$post_info['reference']),
 				'profile_complete'  => 1
 			]);
 
 			unset($this->session->data['complete_token']);
 			$this->session->data['landing_passed'] = 1;
+			$this->session->data['cb_moment2_done'] = 1;
 
-			$json['redirect'] = $this->url->link('common/home', 'language=' . $language . '&customer_token=' . ($this->session->data['customer_token'] ?? ''), true);
+			$json['redirect'] = $this->url->link('account/complete', 'language=' . $language . '&customer_token=' . ($this->session->data['customer_token'] ?? ''), true);
 		}
 
 		$this->response->addHeader('Content-Type: application/json');
@@ -298,53 +357,26 @@ class Complete extends \Opencart\System\Engine\Controller {
 	private function validPhone(string $value): bool {
 		$digits = preg_replace('/\D+/', '', $value) ?? '';
 
-		if (str_starts_with($digits, '91') && strlen($digits) === 12) {
-			$digits = substr($digits, 2);
-		}
-
-		return (bool)preg_match('/^[6-9][0-9]{9}$/', $digits);
-	}
-
-	private function validPin(string $value): bool {
-		return (bool)preg_match('/^[1-9][0-9]{5}$/', trim($value));
-	}
-
-	private function validGstin(string $value): bool {
-		$gstin = strtoupper(preg_replace('/\s+/', '', $value) ?? '');
-
-		return (bool)preg_match('/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/', $gstin);
-	}
-
-	private function validPan(string $value): bool {
-		$pan = strtoupper(preg_replace('/\s+/', '', $value) ?? '');
-
-		return (bool)preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]$/', $pan);
-	}
-
-	private function validAmount(string $value): bool {
-		$amount = preg_replace('/[,\s₹$]/u', '', trim($value)) ?? '';
-
-		return (bool)preg_match('/^\d+(\.\d{1,2})?$/', $amount) && (float)$amount > 0;
+		return strlen($digits) >= 7 && strlen($digits) <= 15;
 	}
 
 	private function validWebsite(string $value): bool {
+		$value = trim($value);
+
+		if ($value === '') {
+			return true;
+		}
+
+		if (str_starts_with($value, '@') && preg_match('/^@[A-Za-z0-9._]{2,40}$/', $value)) {
+			return true;
+		}
+
+		if (preg_match('#instagram\.com/#i', $value)) {
+			return true;
+		}
+
 		$website = preg_match('#^https?://#i', $value) ? $value : 'https://' . $value;
 
-		return (bool)filter_var($website, FILTER_VALIDATE_URL) && (bool)preg_match('#\.[a-z]{2,}#i', $value);
-	}
-
-	private function documentError(string $code, bool $required): string {
-		if ($code === '') {
-			return $required ? 'is required. Upload a JPG, PNG, WEBP or PDF.' : '';
-		}
-
-		$upload = $this->model_tool_upload->getUploadByCode($code);
-		$extension = strtolower(pathinfo((string)($upload['name'] ?? ''), PATHINFO_EXTENSION));
-
-		if (!$upload || !in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf'], true)) {
-			return 'must be a JPG, PNG, WEBP or PDF.';
-		}
-
-		return '';
+		return (bool)filter_var($website, FILTER_VALIDATE_URL);
 	}
 }

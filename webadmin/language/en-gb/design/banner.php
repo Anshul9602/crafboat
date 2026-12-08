@@ -19,8 +19,9 @@ $_['entry_name']       = 'Banner Name';
 $_['entry_title']      = 'Title';
 $_['entry_link']       = 'Link';
 $_['entry_image']        = 'Image';
-$_['entry_image_desktop'] = 'Desktop';
+$_['entry_image_desktop'] = 'Desktop / poster';
 $_['entry_image_mobile'] = 'Mobile';
+$_['entry_video']      = 'Video (mp4 path)';
 $_['entry_status']     = 'Status';
 $_['entry_sort_order'] = 'Sort Order';
 

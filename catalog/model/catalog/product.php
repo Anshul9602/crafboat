@@ -910,12 +910,7 @@ class Product extends \Opencart\System\Engine\Model {
 			return $cards;
 		}
 
-		$this->load->model('account/trade');
-
-		if (!$this->model_account_trade->isProfileComplete((int)$this->customer->getId())) {
-			return $cards;
-		}
-
+		// Moment 1 unlocks wholesale prices on sign-in; Moment 2 is only required at first checkout.
 		$ids = array_map('intval', array_column($cards, 'product_id'));
 		$ids = array_values(array_filter($ids));
 
@@ -925,7 +920,7 @@ class Product extends \Opencart\System\Engine\Model {
 
 		$list = implode(',', $ids);
 		$retail = [];
-		$prices = $this->db->query("SELECT `product_id`, `price`, `tax_class_id` FROM `" . DB_PREFIX . "product` WHERE `product_id` IN (" . $list . ")");
+		$prices = $this->db->query("SELECT `product_id`, `price`, `tax_class_id`, `minimum` FROM `" . DB_PREFIX . "product` WHERE `product_id` IN (" . $list . ")");
 
 		foreach ($prices->rows as $row) {
 			$retail[(int)$row['product_id']] = $row;
@@ -972,10 +967,107 @@ class Product extends \Opencart\System\Engine\Model {
 				$cards[$index]['role_base'] = $this->money($base, $tax_class_id);
 			}
 
+			$cards[$index]['can_buy'] = true;
+			$cards[$index]['minimum'] = max(1, (int)$retail[$id]['minimum']);
+			$cards[$index]['msrp'] = $this->money($base, $tax_class_id);
+			$cards[$index]['wholesale_price'] = $this->money($value, $tax_class_id);
+			$cards[$index]['wholesale_value'] = round($value, 2);
 			$cards[$index]['role_price'] = $label . ' ' . $this->money($value, $tax_class_id) . ($off !== '' ? ' · ' . $off : '');
 		}
 
 		return $cards;
+	}
+
+	/**
+	 * Shared listing enrichments for category / collection grids.
+	 *
+	 * @param array<int, array<string, mixed>> $cards
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function enrichListingCards(array $cards): array {
+		$ids = array_values(array_filter(array_map('intval', array_column($cards, 'product_id'))));
+		$minimums = [];
+
+		if ($ids) {
+			$query = $this->db->query("SELECT `product_id`, `minimum` FROM `" . DB_PREFIX . "product` WHERE `product_id` IN (" . implode(',', $ids) . ")");
+
+			foreach ($query->rows as $row) {
+				$minimums[(int)$row['product_id']] = max(1, (int)$row['minimum']);
+			}
+		}
+
+		foreach ($cards as $index => $card) {
+			$id = (int)($card['product_id'] ?? 0);
+			$wait = !empty($card['wait']);
+			$badge = (string)($card['badge'] ?? 'ready');
+			$tag = match ($badge) {
+				'new' => 'NEW',
+				'bestseller' => 'BESTSELLER',
+				default => $wait ? 'MADE TO ORDER' : 'READY'
+			};
+
+			$name = (string)($card['name'] ?? '');
+			$craft = 'Handmade';
+
+			if (preg_match('/\b(hand marbled|block printed|handmade paper|natural dyed|embroidered|handwoven|quilted)\b/i', $name, $match)) {
+				$craft = ucwords(strtolower($match[1]));
+			}
+
+			$swatches = $this->listingSwatches((string)($card['collection'] ?? ''), $name);
+			$shown = array_slice($swatches, 0, 4);
+			$extra = max(0, count($swatches) - count($shown));
+
+			$cards[$index]['tag_label'] = $tag;
+			$cards[$index]['craft'] = $craft;
+			$cards[$index]['craft_key'] = oc_strtolower($craft);
+			$cards[$index]['swatches'] = $shown;
+			$cards[$index]['swatch_more'] = $extra > 0 ? '+' . $extra . ' more' : '';
+			$cards[$index]['minimum'] = $minimums[$id] ?? max(1, (int)($card['minimum'] ?? 1));
+			$cards[$index]['ship_short'] = $wait ? 'Made to order · ships in 10–12 days' : 'Ready to ship';
+			$cards[$index]['can_buy'] = !empty($card['can_buy']);
+		}
+
+		return $cards;
+	}
+
+	/**
+	 * @return array<int, array{name: string, bg: string}>
+	 */
+	private function listingSwatches(string $location, string $name): array {
+		$palette = [
+			'harbour blue'  => '#2E4A6B',
+			'harbor blue'   => '#2E4A6B',
+			'garnet red'    => '#7A2E2A',
+			'celadon green' => '#3F5E4A',
+			'lilac'         => '#5B4A72',
+			'canary'        => '#D9B23A',
+			'moss green'    => '#5E6B3A',
+			'ocean'         => '#2F6F7A',
+			'mint'          => '#8FB8A0',
+			'saffron'       => '#C98A2E',
+			'indigo'        => '#3D4F7A',
+			'ivory'         => '#F3EADF',
+			'natural'       => '#D9CBB2',
+			'black'         => '#2F3133',
+			'white'         => '#F7F4EE'
+		];
+
+		$found = [];
+		$hay = oc_strtolower($location . ' ' . $name);
+
+		foreach ($palette as $label => $hex) {
+			if (str_contains($hay, $label)) {
+				$found[$label] = ['name' => ucwords($label), 'bg' => $hex];
+			}
+		}
+
+		if (!$found) {
+			$found['natural'] = ['name' => 'Natural', 'bg' => '#D9CBB2'];
+			$found['ivory'] = ['name' => 'Ivory', 'bg' => '#F3EADF'];
+		}
+
+		return array_values($found);
 	}
 
 	private function money(float $value, int $tax_class_id): string {

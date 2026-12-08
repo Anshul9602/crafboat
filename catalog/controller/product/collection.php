@@ -22,11 +22,6 @@ class Collection extends \Opencart\System\Engine\Controller {
 			return;
 		}
 
-		if ($this->model_account_trade->requiresCompletion()) {
-			$this->response->redirect($this->url->link('account/complete', 'language=' . $language . '&customer_token=' . ($this->session->data['customer_token'] ?? ''), true));
-
-			return;
-		}
 
 		$this->load->model('catalog/collection');
 		$rows = $this->model_catalog_collection->getCollections();
@@ -97,7 +92,7 @@ class Collection extends \Opencart\System\Engine\Controller {
 		}
 
 		$data['products'] = $this->products($collection['location'], $availability, $sort, ($page - 1) * $limit, $limit);
-		$data['register'] = $this->url->link('account/register', 'language=' . $language . '&account=trade');
+		$data['register'] = $this->url->link('common/home', 'language=' . $language . '&hello=1');
 		$data['logged'] = $this->customer->isLogged();
 		$data['login'] = $this->url->link('account/login', 'language=' . $language);
 		$data['account'] = $this->url->link('account/account', 'language=' . $language . (isset($this->session->data['customer_token']) ? '&customer_token=' . $this->session->data['customer_token'] : ''));
@@ -127,6 +122,18 @@ class Collection extends \Opencart\System\Engine\Controller {
 		$data['results'] = $total
 			? sprintf('Showing %d to %d of %d', (($page - 1) * $limit) + 1, min($page * $limit, $total), $total)
 			: '';
+
+		$data['cart_add'] = $this->url->link('checkout/cart.add', 'language=' . $language);
+		$data['contact'] = $this->url->link('information/contact', 'language=' . $language);
+		$data['can_buy'] = $this->model_account_trade->hasTradeRole();
+		$data['trade_layout'] = $data['can_buy'];
+		$data['language'] = $language;
+		$data['breadcrumb_home'] = $this->url->link('common/home', 'language=' . $language);
+		$data['heading_title'] = $collection['name'];
+		$data['path'] = '';
+		$data['sort_key'] = $sort;
+		$data['cards'] = $data['products'];
+		$data += $this->model_account_trade->getCatalogChrome($data['products']);
 
 		$data['header'] = $this->load->controller('common/header');
 		$data['footer'] = $this->load->controller('common/footer');
@@ -158,14 +165,14 @@ class Collection extends \Opencart\System\Engine\Controller {
 				'image'      => 'image/' . $row['image'],
 				'href'       => $this->url->link('product/product', 'language=' . $this->config->get('config_language') . '&product_id=' . $row['product_id']),
 				'badge'      => in_array('new', $tags, true) ? 'new' : (in_array('bestseller', $tags, true) ? 'bestseller' : 'ready'),
-				'ship'       => $made ? 'Made to order · Ships in 10–12 days' : 'Ready to ship · Dispatches in 3–5 days',
+				'ship'       => $made ? 'Made to order - Ships in 10-12 days' : 'Ready to ship - Dispatches in 3-5 days',
 				'wait'       => $made
 			];
 		}
 
 		$this->load->model('catalog/product');
 
-		return $this->model_catalog_product->withRolePrices($cards);
+		return $this->model_catalog_product->enrichListingCards($this->model_catalog_product->withRolePrices($cards));
 	}
 
 	private function productTotal(string $location, string $availability): int {

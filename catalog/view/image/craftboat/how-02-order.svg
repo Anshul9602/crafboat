@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 120" fill="none" aria-hidden="true">
+  <g stroke="#2F3133" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- shallow tray -->
+    <path d="M34 82h152l-12 20H46z"/>
+    <path d="M34 82l10-40h132l10 40"/>
+    <path d="M44 54h132"/>
+    <!-- upright pens -->
+    <path d="M68 28v48"/>
+    <path d="M64 28h8l-1.5 7H65.5z"/>
+    <path d="M92 22v54"/>
+    <path d="M88 22h8v6H88z"/>
+    <path d="M116 30v46"/>
+    <path d="M112 30h8l-1 6h-6z"/>
+    <path d="M140 24v52"/>
+    <path d="M136 24h8v7h-8z"/>
+    <!-- small tools / clips -->
+    <circle cx="166" cy="66" r="6"/>
+    <path d="M163 61.5v9M169 61.5v9"/>
+    <path d="M58 68h14M78 70h12"/>
+    <path d="M160 48c6-2 12 1 14 6"/>
+  </g>
+</svg>

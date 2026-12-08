@@ -1,72 +1,114 @@
 {{ header }}
-<section class="cb-coll-hero cb-about-hero" style="background-image:url('catalog/view/image/craftboat/paper-mill.png')">
-  <div class="cb-coll-hero__shade"></div>
-  <div class="cb-coll-hero__copy">
-    <p class="cb-kicker">Our story · Jaipur</p>
-    <h1>Slowly crafted by hand.</h1>
-    <p>In a world of abundance and fast production, we aim to create a niche one product at a time.</p>
-    <div class="cb-hero__actions">
-      <a class="cb-btn cb-btn--white" href="{{ shop }}">Shop wholesale</a>
-      <a class="cb-btn cb-btn--ghost" href="{{ register }}">Apply for a wholesale account</a>
+<div class="cb-about-landing">
+  <section class="cb-landing__hero">
+    <div class="cb-landing__hero-inner">
+      <div class="cb-landing__hero-logo">
+        <img src="{{ asset }}logo-center.svg" alt="Craft Boat">
+      </div>
+      <div class="cb-landing__hero-heading">
+        <img class="cb-landing__hero-wash" src="{{ asset }}splash-blue.png" alt="" aria-hidden="true">
+        <h1 class="cb-landing__hero-title">
+          <span class="cb-landing__brand">CRAFT BOAT</span>
+          is a multi disciplinary design<br>cum manufacturing space
+        </h1>
+      </div>
+      <div class="cb-landing__hero-copy">
+        <p>We started as a handmade paper making company &amp; have recycled more than ten thousand tons of textile waste to create sheets of paper for home, office, &amp; packaging products</p>
+        <p>Based in Jaipur, India ~ our roots are tied to the multitude of art and deign this city harbours.</p>
+        <p>Since our founding in 2015, Craft Boat has made an intentional effort to embrace all things handmade, rooted with Craft Stories, and analog in the design approach. Collaborating with artisan businesses from all around the world, we have created a close knit community of artisans, designers, women leaders, &amp; nature lovers.</p>
+      </div>
+      <a class="cb-landing__btn" href="{{ shop }}">Enter the Shop</a>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="cb-section cb-about-story">
-  <div class="cb-story">
-    <div class="cb-story__photo" style="background-image:url('catalog/view/image/craftboat/collection-story.png')"></div>
-    <div class="cb-story__copy">
-      <p class="cb-kicker">About us</p>
-      <h2 class="cb-display">A studio tied to the craft of Jaipur.</h2>
-      <p>Based in Jaipur, India, our roots are tied to the multitude of art and design this city harbours. Working extensively with recycled paper and natural-fibre textile, we connect these endeavours with traditional Indian craftsmanship.</p>
-      <p>The collections reflect an <strong>intentional use of material and craft</strong>, and an honouring of slower processes. We have always aimed to make long-lasting, functional products. Today, led by the same beliefs, Craft Boat has grown into a <strong>multidisciplinary design and manufacturing studio</strong>.</p>
-      <p>Partnering with businesses that encourage artisan-made products, we hope to make space for <strong>kinder choices</strong> to exist and flourish — a sense of harmony and flexibility that radiates well beyond our studio walls.</p>
+  <section class="cb-landing__brief">
+    <div class="cb-landing__brief-copy">
+      <div class="cb-landing__brief-text">
+        <p class="cb-landing__kicker">Made for your store</p>
+        <div class="cb-landing__brief-heading">
+          <img class="cb-landing__splash" src="{{ asset }}splash-blue.png" alt="" aria-hidden="true">
+          <h2>Are you<br><em>designing</em> a brand.</h2>
+        </div>
+        <p>Looking for slow made goods, rooted in Earth friendly practices, and need a team to create your dream to reality with hand crafts &amp; hearts committed to be your partner in process - our team shall be happy to hear from you and help you nurture your custom designs.</p>
+        <a class="cb-landing__btn" href="{{ contact }}">Start a custom brief</a>
+      </div>
     </div>
-  </div>
-</section>
+    <div class="cb-landing__brief-media">
+      <img src="{{ asset }}custom-brief.jpg" alt="Handmade paper boxes being assembled">
+    </div>
+  </section>
 
-<section class="cb-cream cb-about-values">
-  <div class="cb-head">
+  <section class="cb-landing__catalog">
+    <p class="cb-landing__kicker">Shop all</p>
+    <div class="cb-landing__catalog-head">
+      <img class="cb-landing__splash cb-landing__splash--small" src="{{ asset }}splash-small.png" alt="" aria-hidden="true">
+      <h2>WHOLESALE CATALOG</h2>
+      <p>Our B2B relations with stores all around the world has helped us consistently build our product line. As a team, we believe strongly in the craft stories &amp; know that truly a large part of the world still celebrates well crafted products with far more affection than products made with machine &amp; created to last for a very short time.</p>
+      <p>Create your wholesale buying account here, &amp; take a look inside our ready to ship products, made with Indian Crafts at heart.</p>
+    </div>
+    <a class="cb-landing__btn" href="{{ register }}">Become a stockist</a>
+    <div class="cb-landing__strip">
+      {% for product in products %}
+        <div class="cb-landing__card"><span><img src="{{ product }}" alt=""></span></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="cb-landing__retail">
+    <img class="cb-landing__retail-deco" src="{{ asset }}retail-deco.svg" alt="" aria-hidden="true">
+    <div class="cb-landing__retail-copy">
+      <p class="cb-landing__kicker cb-landing__kicker--light">Shopping for yourself?</p>
+      <h2>Buy individual pieces from our retail store.</h2>
+    </div>
+    <div class="cb-landing__retail-cta">
+      <p>Shop retail at</p>
+      <a class="cb-landing__btn cb-landing__btn--light" href="{{ retail }}" target="_blank" rel="noopener">Seeds of Anaar <img src="{{ asset }}ext-arrow.svg" alt=""></a>
+    </div>
+  </section>
+
+  <section class="cb-cream cb-about-values">
+    <div class="cb-head">
+      <div>
+        <p class="cb-kicker">What we value</p>
+        <h2>Four pillars, held in the work.</h2>
+      </div>
+      <p>Here are the core pillars that reflect what we truly value.</p>
+    </div>
+    <div class="cb-about__pillars">
+      <article id="craft">
+        <p class="cb-num">01</p>
+        <h3>Craft &amp; community</h3>
+        <p>At the heart of Craft Boat there is a fundamental <strong>understanding of the core behaviour</strong> of Indian craft techniques, and of the interactions between people, ideas, craft and material.</p>
+      </article>
+      <article id="circularity">
+        <p class="cb-num">02</p>
+        <h3>Circularity</h3>
+        <p>In the studio there is always an <strong>organic discussion</strong> about how to reuse materials and reduce waste when designing any product.</p>
+        <p><a href="{{ paper }}">Read more about how we close the loop →</a></p>
+      </article>
+      <article id="analog">
+        <p class="cb-num">03</p>
+        <h3>Analog</h3>
+        <p>Over the years we have tried to design <strong>timeless pieces</strong> which radiate thoughtfulness.</p>
+      </article>
+      <article id="flow">
+        <p class="cb-num">04</p>
+        <h3>Flow</h3>
+        <p><strong>Continuously experimenting</strong> with form and function, open to new craft techniques.</p>
+        <p><a href="{{ collaborations }}" target="_blank" rel="noopener">Read more about our collaborations →</a></p>
+      </article>
+    </div>
+  </section>
+
+  <section class="cb-unlock">
     <div>
-      <p class="cb-kicker">What we value</p>
-      <h2>Four pillars, held in the work.</h2>
+      <p class="cb-kicker">The studio</p>
+      <h2 class="cb-display">To know more about the work, reach us.</h2>
     </div>
-  </div>
-  <div class="cb-about__pillars">
-    <article id="craft">
-      <p class="cb-num">01</p>
-      <h3>Craft &amp; community</h3>
-      <p>At the heart of Craft Boat there is a fundamental <strong>understanding of the core behaviour</strong> of Indian craft techniques, and of the interactions between people, ideas, craft and material.</p>
-      <p>Our community is what holds us afloat — our boat. We try to make choices that <strong>nurture connections</strong> and <strong>foster a community</strong> of like-minded people who come together to celebrate crafts and makers from across India.</p>
-    </article>
-    <article id="circularity">
-      <p class="cb-num">02</p>
-      <h3>Circularity</h3>
-      <p>In the studio there is always an <strong>organic discussion</strong> about how to reuse materials and reduce waste when designing any product. New craft techniques have let us <strong>close the loop</strong> and reimagine waste through a <em>shift of form</em>.</p>
-      <p><a href="{{ paper }}">Read more about how we close the loop →</a></p>
-    </article>
-    <article id="analog">
-      <p class="cb-num">03</p>
-      <h3>Analog</h3>
-      <p>Over the years we have tried to design <strong>timeless pieces</strong> which radiate thoughtfulness. Following the traditions of product utility and primitive design techniques, we want the generations after us to <strong>use and cherish</strong> the objects we make.</p>
-    </article>
-    <article id="flow">
-      <p class="cb-num">04</p>
-      <h3>Flow</h3>
-      <p><strong>Continuously experimenting</strong> with form and function, open to new craft techniques, and always <strong>connecting the dots</strong> with like-minded brands — this is how we have stayed <strong>fluid</strong> in our design process.</p>
-      <p><a href="{{ collaborations }}" target="_blank" rel="noopener">Read more about our collaborations →</a></p>
-    </article>
-  </div>
-</section>
-
-<section class="cb-unlock">
-  <div>
-    <p class="cb-kicker">The studio</p>
-    <h2 class="cb-display">To know more about the work, reach us.</h2>
-  </div>
-  <div class="cb-unlock__actions">
-    <a class="cb-btn cb-btn--black" href="{{ email }}">info@shopcraftboat.com</a>
-    <a class="cb-unlock__login" href="{{ contact }}">Or send a note from the contact page</a>
-  </div>
-</section>
+    <div class="cb-unlock__actions">
+      <a class="cb-btn cb-btn--black" href="{{ email }}">info@shopcraftboat.com</a>
+      <a class="cb-unlock__login" href="{{ contact }}">Or send a note from the contact page</a>
+    </div>
+  </section>
+</div>
 {{ footer }}

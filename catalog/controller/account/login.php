@@ -23,7 +23,7 @@ class Login extends \Opencart\System\Engine\Controller {
 			$url_token = (string)($this->request->get['customer_token'] ?? '');
 
 			if ($url_token === '' || hash_equals((string)$this->session->data['customer_token'], $url_token)) {
-				$this->response->redirect($this->url->link('account/account', 'language=' . $this->config->get('config_language') . '&customer_token=' . $this->session->data['customer_token'], true));
+				$this->response->redirect($this->url->link('common/home', 'language=' . $this->config->get('config_language') . '&customer_token=' . $this->session->data['customer_token'], true));
 			}
 		}
 
@@ -92,8 +92,8 @@ class Login extends \Opencart\System\Engine\Controller {
 
 		$data['login'] = $this->url->link('account/login.login', 'language=' . $this->config->get('config_language') . '&login_token=' . $this->session->data['login_token']);
 		$data['photo'] = 'image/catalog/craftboat/trays.png';
-		$data['register'] = $this->url->link('account/register', 'language=' . $this->config->get('config_language') . '&account=trade');
-		$data['register_wholesale'] = $this->url->link('account/register', 'language=' . $this->config->get('config_language') . '&account=wholesale');
+		$data['register'] = $this->url->link('common/home', 'language=' . $this->config->get('config_language') . '&hello=1');
+		$data['login_page'] = $this->url->link('account/login', 'language=' . $this->config->get('config_language'));
 		$data['forgotten'] = $this->url->link('account/forgotten', 'language=' . $this->config->get('config_language'));
 
 		$data['column_left'] = $this->load->controller('common/column_left');
@@ -229,7 +229,9 @@ class Login extends \Opencart\System\Engine\Controller {
 				$redirect = '';
 			}
 
-			// Added strpos check to pass McAfee PCI compliance test (http://forum.opencart.com/viewtopic.php?f=10&t=12043&p=151494#p151295)
+			$this->load->model('account/trade');
+
+			// Moment 1 unlocks browse; Moment 2 only runs at first checkout.
 			if ($redirect && str_starts_with($redirect, $this->config->get('config_url'))) {
 				$json['redirect'] = $redirect . (str_contains($redirect, 'customer_token=') ? '' : '&customer_token=' . $this->session->data['customer_token']);
 			} else {

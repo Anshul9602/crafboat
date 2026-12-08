@@ -8,6 +8,14 @@ namespace Opencart\Admin\Model\Design;
  * @package Opencart\Admin\Model\Design
  */
 class Banner extends \Opencart\System\Engine\Model {
+	private function ensureSchema(): void {
+		$column = $this->db->query("SHOW COLUMNS FROM `" . DB_PREFIX . "banner_image` LIKE 'video'");
+
+		if (!$column->num_rows) {
+			$this->db->query("ALTER TABLE `" . DB_PREFIX . "banner_image` ADD COLUMN `video` VARCHAR(255) NOT NULL DEFAULT '' AFTER `mobile_image`");
+		}
+	}
+
 	/**
 	 * Add Banner
 	 *
@@ -30,6 +38,8 @@ class Banner extends \Opencart\System\Engine\Model {
 	 * $banner_id = $this->model_design_banner->addBanner($banner_data);
 	 */
 	public function addBanner(array $data): int {
+		$this->ensureSchema();
+
 		$this->db->query("INSERT INTO `" . DB_PREFIX . "banner` SET `name` = '" . $this->db->escape((string)$data['name']) . "', `status` = '" . (bool)($data['status'] ?? 0) . "'");
 
 		$banner_id = $this->db->getLastId();
@@ -68,6 +78,8 @@ class Banner extends \Opencart\System\Engine\Model {
 	 * $this->model_design_banner->editBanner($banner_id, $banner_data);
 	 */
 	public function editBanner(int $banner_id, array $data): void {
+		$this->ensureSchema();
+
 		$this->db->query("UPDATE `" . DB_PREFIX . "banner` SET `name` = '" . $this->db->escape((string)$data['name']) . "', `status` = '" . (bool)($data['status'] ?? 0) . "' WHERE `banner_id` = '" . (int)$banner_id . "'");
 
 		$this->deleteImages($banner_id);
@@ -226,7 +238,9 @@ class Banner extends \Opencart\System\Engine\Model {
 	 * $this->model_design_banner->addImage($banner_id, $language_id, $banner_image_data);
 	 */
 	public function addImage(int $banner_id, int $language_id, array $data): void {
-		$this->db->query("INSERT INTO `" . DB_PREFIX . "banner_image` SET `banner_id` = '" . (int)$banner_id . "', `language_id` = '" . (int)$language_id . "', `title` = '" . $this->db->escape($data['title']) . "', `link` = '" . $this->db->escape($data['link']) . "', `image` = '" . $this->db->escape($data['image']) . "', `mobile_image` = '" . $this->db->escape((string)($data['mobile_image'] ?? '')) . "', `sort_order` = '" . (int)$data['sort_order'] . "'");
+		$this->ensureSchema();
+
+		$this->db->query("INSERT INTO `" . DB_PREFIX . "banner_image` SET `banner_id` = '" . (int)$banner_id . "', `language_id` = '" . (int)$language_id . "', `title` = '" . $this->db->escape($data['title']) . "', `link` = '" . $this->db->escape($data['link']) . "', `image` = '" . $this->db->escape($data['image']) . "', `mobile_image` = '" . $this->db->escape((string)($data['mobile_image'] ?? '')) . "', `video` = '" . $this->db->escape((string)($data['video'] ?? '')) . "', `sort_order` = '" . (int)$data['sort_order'] . "'");
 	}
 
 	/**
@@ -283,6 +297,8 @@ class Banner extends \Opencart\System\Engine\Model {
 	 * $banner_images = $this->model_design_banner->getImages($banner_id);
 	 */
 	public function getImages(int $banner_id): array {
+		$this->ensureSchema();
+
 		$banner_image_data = [];
 
 		$banner_image_query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "banner_image` WHERE `banner_id` = '" . (int)$banner_id . "' ORDER BY `sort_order` ASC");

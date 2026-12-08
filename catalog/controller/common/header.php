@@ -42,10 +42,9 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['bootstrap'] = 'catalog/view/stylesheet/bootstrap.css';
 		$data['icons'] = 'catalog/view/stylesheet/fonts/fontawesome/css/all.min.css';
 		$data['stylesheet'] = 'catalog/view/stylesheet/stylesheet.css';
-		$data['theme'] = 'catalog/view/stylesheet/craftboat.css?v=navtop1';
+		$data['theme'] = 'catalog/view/stylesheet/craftboat.css?v=cartBadge1';
 		$route = (string)($this->request->get['route'] ?? '');
 		$data['account_page'] = str_starts_with($route, 'account/');
-		$data['topbar_note'] = in_array(($this->request->get['route'] ?? ''), ['product/collection', 'product/category', 'product/product'], true) ? 'Ships from Jaipur, India  |   Opening order $500' : '';
 		$this->load->model('catalog/collection');
 		$menu_collections = $this->model_catalog_collection->getCollections();
 		$first_code = (string)($menu_collections[0]['code'] ?? '');
@@ -67,6 +66,41 @@ class Header extends \Opencart\System\Engine\Controller {
 				'name'  => $row['name'],
 				'href'  => $this->url->link('product/collection', 'language=' . $this->config->get('config_language') . '&collection=' . $row['code']),
 				'image' => $image ? 'image/' . $image : 'image/catalog/craftboat/pouch.png'
+			];
+		}
+
+		$story_defs = [
+			['name' => 'Harbour Blue', 'color' => '#2E4A6B', 'needles' => ['harbour', 'blue']],
+			['name' => 'Garnet Red', 'color' => '#7A2E2A', 'needles' => ['garnet', 'red']],
+			['name' => 'Celadon Green', 'color' => '#3F5E4A', 'needles' => ['celadon']],
+			['name' => 'Lilac', 'color' => '#5B4A72', 'needles' => ['lilac']],
+			['name' => 'Canary', 'color' => '#D9B23A', 'needles' => ['canary']],
+			['name' => 'Moss Green', 'color' => '#5E6B3A', 'needles' => ['moss']],
+			['name' => 'Ocean', 'color' => '#2F6F7A', 'needles' => ['ocean']],
+			['name' => 'Mint', 'color' => '#8FB8A0', 'needles' => ['mint']]
+		];
+		$data['story_collections'] = [];
+
+		foreach ($story_defs as $story) {
+			$match = null;
+
+			foreach ($menu_collections as $row) {
+				$hay = oc_strtolower((string)$row['name'] . ' ' . (string)$row['code']);
+
+				foreach ($story['needles'] as $needle) {
+					if (str_contains($hay, $needle)) {
+						$match = $row;
+						break 2;
+					}
+				}
+			}
+
+			$data['story_collections'][] = [
+				'name'  => $story['name'],
+				'color' => $story['color'],
+				'href'  => $match
+					? $this->url->link('product/collection', 'language=' . $this->config->get('config_language') . '&collection=' . $match['code'])
+					: $data['collections']
 			];
 		}
 
@@ -104,12 +138,12 @@ class Header extends \Opencart\System\Engine\Controller {
 		}
 
 		$data['home'] = $this->url->link('common/home', 'language=' . $this->config->get('config_language'));
-		$data['register'] = $this->url->link('account/register', 'language=' . $this->config->get('config_language') . '&account=trade');
+		$data['register'] = $this->url->link('common/home', 'language=' . $this->config->get('config_language') . '&hello=1');
 		$data['wishlist'] = $this->url->link('account/wishlist', 'language=' . $this->config->get('config_language') . (isset($this->session->data['customer_token']) ? '&customer_token=' . $this->session->data['customer_token'] : ''));
 		$data['logged'] = $this->customer->isLogged();
+		$data['faq'] = $this->url->link('information/contact', 'language=' . $this->config->get('config_language'));
 
 		if (!$this->customer->isLogged()) {
-			$data['register'] = $this->url->link('account/register', 'language=' . $this->config->get('config_language') . '&account=trade');
 			$data['login'] = $this->url->link('account/login', 'language=' . $this->config->get('config_language'));
 		} else {
 			$data['account'] = $this->url->link('account/account', 'language=' . $this->config->get('config_language') . '&customer_token=' . $this->session->data['customer_token']);

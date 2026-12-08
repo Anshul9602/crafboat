@@ -8,7 +8,11 @@
     <h3>Wholesale</h3>
     <a href="{{ shop_all }}">Shop all</a>
     <a href="{{ collection }}">Collection</a>
-    <a href="index.php?route=account/register&amp;language=en-gb&amp;account=wholesale">Apply for a wholesale account</a>
+    {% if not logged %}
+    <a href="#hello" data-hello-open>Become a stockist</a>
+    {% else %}
+    <a href="{{ account }}">Your wholesale account</a>
+    {% endif %}
     {% if logged %}
       <a href="{{ account }}">Account</a>
     {% else %}
@@ -31,6 +35,109 @@
   </div>
 </footer>
 <a class="cb-message" href="{{ contact }}">Message Craft Boat <span class="cb-arrow" aria-hidden="true"></span></a>
+{% if not logged %}
+<div class="cb-hello" id="cb-hello" hidden>
+  <button type="button" class="cb-hello__backdrop" data-hello-close aria-label="Close"></button>
+  <aside class="cb-hello__panel" role="dialog" aria-modal="true" aria-labelledby="cb-hello-title">
+    <div class="cb-hello__progress" aria-hidden="true"><span style="width:20%"></span></div>
+    <div class="cb-hello__top">
+      <span class="cb-hello__brand">
+        <img src="{{ hello_asset }}logo.svg" alt="Craft Boat" height="40">
+        <span>Custom design, artisan made<br>for good home &amp; gentle living</span>
+      </span>
+      <button type="button" class="cb-hello__close" data-hello-close aria-label="Close">×</button>
+    </div>
+    <img class="cb-hello__mark" src="{{ hello_asset }}hands-open.svg" alt="">
+    <div class="cb-hello__hello">Namaste from Jaipur ~</div>
+    <h2 id="cb-hello-title">Step into the studio.</h2>
+    <p class="cb-hello__copy">We would love to hear about your business. Share a few details to explore our full collection of 900+ handmade pieces.</p>
+    <button type="button" class="cb-hello__google" disabled title="Coming soon">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M12 12h8" stroke="currentColor" stroke-width="2"></path></svg>
+      Continue with Google
+    </button>
+    <div class="cb-hello__or">or</div>
+    <form class="cb-hello__form" id="cb-hello-form" action="{{ hello_action }}" method="post">
+      <label>Work email
+        <input type="email" name="email" placeholder="hello@yourstore.com" required autocomplete="email">
+      </label>
+      <label>Create a password
+        <input type="password" name="password" placeholder="••••••••" required minlength="8" autocomplete="new-password">
+        <span class="cb-hello__hint">8 characters or more</span>
+      </label>
+      <button type="submit">See the full collection</button>
+      <p class="cb-hello__error" id="cb-hello-error" hidden></p>
+    </form>
+    <p class="cb-hello__login">Already a stockist? <a href="{{ register_login }}">Sign in</a></p>
+    <p class="cb-hello__retail">Shopping for your own home? Visit <a href="{{ retail_store }}" target="_blank" rel="noopener">Seeds of Anaar ↗</a></p>
+  </aside>
+</div>
+<script>
+(function () {
+  var modal = document.getElementById('cb-hello');
+  var form = document.getElementById('cb-hello-form');
+  var error = document.getElementById('cb-hello-error');
+  if (!modal) return;
+
+  function openHello() {
+    modal.hidden = false;
+    document.body.classList.add('cb-hello-open');
+    var input = form && form.querySelector('[name="email"]');
+    if (input) setTimeout(function () { input.focus(); }, 40);
+  }
+
+  function closeHello() {
+    modal.hidden = true;
+    document.body.classList.remove('cb-hello-open');
+    if (error) { error.hidden = true; error.textContent = ''; }
+  }
+
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-hello-open]')) {
+      e.preventDefault();
+      openHello();
+    }
+    if (e.target.closest('[data-hello-close]')) {
+      e.preventDefault();
+      closeHello();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !modal.hidden) closeHello();
+  });
+
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      if (btn) btn.disabled = true;
+      var body = new URLSearchParams(new FormData(form)).toString();
+      fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+        body: body,
+        credentials: 'same-origin'
+      }).then(function (r) { return r.json(); }).then(function (json) {
+        if (json.redirect) {
+          window.location.href = json.redirect;
+          return;
+        }
+        if (btn) btn.disabled = false;
+        var message = json.error || 'Something went wrong. Please try again.';
+        if (json.login) message += ' <a href="' + json.login + '">Sign in</a>';
+        if (error) { error.hidden = false; error.innerHTML = message; }
+      }).catch(function () {
+        if (btn) btn.disabled = false;
+        if (error) { error.hidden = false; error.textContent = 'Something went wrong. Please try again.'; }
+      });
+    });
+  }
+
+  if (window.location.hash === '#hello' || /[?&]hello=1(?:&|$)/.test(window.location.search)) {
+    openHello();
+  }
+})();
+</script>
+{% endif %}
 <div class="cb-drawer" id="cb-drawer" hidden>
   <button type="button" class="cb-drawer__backdrop" data-cart-close aria-label="Close cart"></button>
   <div class="cb-drawer__panel" id="cb-drawer-panel"></div>
@@ -246,7 +353,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }, { passive: true });
   if (window.matchMedia('(max-width: 700px)').matches) {
     document.querySelectorAll('.cb-search input').forEach(function (input) {
-      input.setAttribute('placeholder', 'Search products');
+      input.setAttribute('placeholder', 'Search trays, lamps…');
     });
     var header = document.querySelector('.cb-header');
     var topbar = document.querySelector('.cb-topbar');
@@ -298,18 +405,44 @@ document.addEventListener('DOMContentLoaded', function () {
       setNav(false);
       return;
     }
-    if (!window.matchMedia('(max-width: 700px)').matches) return;
-    var parentLink = event.target.closest('.cb-nav__item > a');
-    if (!parentLink || !parentLink.parentElement.querySelector('.cb-mega')) return;
-    event.preventDefault();
-    var item = parentLink.parentElement;
-    var open = !item.classList.contains('is-open');
-    item.parentElement.querySelectorAll('.cb-nav__item.is-open').forEach(function (other) { other.classList.remove('is-open'); });
-    item.classList.toggle('is-open', open);
-    if (open) document.getElementById('cb-nav').scrollTop = item.offsetTop;
+    var megaBtn = event.target.closest('[data-mega-toggle]');
+    if (megaBtn) {
+      event.preventDefault();
+      var item = megaBtn.closest('.cb-nav__item');
+      if (!item) return;
+      var open = !item.classList.contains('is-open');
+      document.querySelectorAll('.cb-nav__item.is-open').forEach(function (other) {
+        if (other !== item) {
+          other.classList.remove('is-open');
+          var otherBtn = other.querySelector('[data-mega-toggle]');
+          if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      item.classList.toggle('is-open', open);
+      megaBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && window.matchMedia('(max-width: 700px)').matches) {
+        var navEl = document.getElementById('cb-nav');
+        if (navEl) navEl.scrollTop = item.offsetTop;
+      }
+      return;
+    }
+    if (!event.target.closest('.cb-nav__item')) {
+      document.querySelectorAll('.cb-nav__item.is-open').forEach(function (other) {
+        other.classList.remove('is-open');
+        var otherBtn = other.querySelector('[data-mega-toggle]');
+        if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+      });
+    }
   });
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') setNav(false);
+    if (event.key === 'Escape') {
+      setNav(false);
+      document.querySelectorAll('.cb-nav__item.is-open').forEach(function (other) {
+        other.classList.remove('is-open');
+        var otherBtn = other.querySelector('[data-mega-toggle]');
+        if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+      });
+    }
   });
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Enter' && event.key !== ' ') return;

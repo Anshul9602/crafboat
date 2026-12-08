@@ -12,128 +12,37 @@ class Register extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function index(): void {
+		$language = (string)$this->config->get('config_language');
+
 		if ($this->customer->isLogged()) {
-			$this->response->redirect($this->url->link('account/account', 'language=' . $this->config->get('config_language') . '&customer_token=' . $this->session->data['customer_token'], true));
-		}
+			$this->response->redirect($this->url->link('common/home', 'language=' . $language . '&customer_token=' . $this->session->data['customer_token'], true));
 
-		$this->load->language('account/register');
-
-		$this->document->setTitle($this->language->get('heading_title'));
-
-		$data['breadcrumbs'] = [];
-
-		$data['breadcrumbs'][] = [
-			'text' => $this->language->get('text_home'),
-			'href' => $this->url->link('common/home', 'language=' . $this->config->get('config_language'))
-		];
-
-		$data['breadcrumbs'][] = [
-			'text' => $this->language->get('text_account'),
-			'href' => $this->url->link('account/account', 'language=' . $this->config->get('config_language'))
-		];
-
-		$data['breadcrumbs'][] = [
-			'text' => $this->language->get('text_register'),
-			'href' => $this->url->link('account/register', 'language=' . $this->config->get('config_language'))
-		];
-
-		$data['text_account_already'] = sprintf($this->language->get('text_account_already'), $this->url->link('account/register', 'language=' . $this->config->get('config_language') . '&account=login'));
-
-		$data['error_upload_size'] = sprintf($this->language->get('error_upload_size'), $this->config->get('config_file_max_size'));
-
-		$data['config_file_max_size'] = ((int)$this->config->get('config_file_max_size') * 1024 * 1024);
-		$data['config_telephone_display'] = $this->config->get('config_telephone_display');
-		$data['config_telephone_required'] = $this->config->get('config_telephone_required');
-
-		// Create form token
-		$this->session->data['register_token'] = oc_token(26);
-
-		$data['register'] = $this->url->link('account/register.register', 'language=' . $this->config->get('config_language') . '&register_token=' . $this->session->data['register_token']);
-
-		$this->session->data['upload_token'] = oc_token(32);
-
-		$data['upload'] = $this->url->link('tool/upload', 'language=' . $this->config->get('config_language') . '&upload_token=' . $this->session->data['upload_token']);
-
-		// Customer Groups
-		$data['customer_groups'] = [];
-
-		if (is_array($this->config->get('config_customer_group_display'))) {
-			$this->load->model('account/customer_group');
-
-			$customer_groups = $this->model_account_customer_group->getCustomerGroups();
-
-			foreach ($customer_groups as $customer_group) {
-				if (in_array($customer_group['customer_group_id'], (array)$this->config->get('config_customer_group_display'))) {
-					$data['customer_groups'][] = $customer_group;
-				}
-			}
+			return;
 		}
 
 		$account = (string)($this->request->get['account'] ?? 'wholesale');
 
-		if (!in_array($account, ['trade', 'wholesale', 'login'], true)) {
-			$account = 'wholesale';
+		// Moment 1 replaces the old full application form — open the hello panel on the homepage.
+		if ($account !== 'login') {
+			$this->response->redirect($this->url->link('common/home', 'language=' . $language . '&hello=1', true));
+
+			return;
 		}
 
-		$language = (string)$this->config->get('config_language');
-		$trade_id = $this->customerGroupId('Trade');
-		$wholesale_id = $this->customerGroupId('Wholesale');
+		$this->load->language('account/register');
 
-		$data['account'] = $account;
+		$data['account'] = 'login';
 		$data['photo'] = 'image/catalog/craftboat/trays.png';
-		$data['trade'] = $this->url->link('account/register', 'language=' . $language . '&account=trade');
-		$data['wholesale'] = $this->url->link('account/register', 'language=' . $language . '&account=wholesale');
+		$data['wholesale'] = $this->url->link('common/home', 'language=' . $language . '&hello=1', true);
 		$data['signin'] = $this->url->link('account/register', 'language=' . $language . '&account=login');
 		$this->session->data['login_token'] = oc_token(26);
 		$data['login'] = $this->url->link('account/login.login', 'language=' . $language . '&login_token=' . $this->session->data['login_token']);
 		$data['forgotten'] = $this->url->link('account/forgotten', 'language=' . $language);
-		$data['customer_group_id'] = ($account === 'wholesale' && $wholesale_id) ? $wholesale_id : $trade_id;
-		$data['heading_title'] = $account === 'login' ? 'Sign in' : 'Apply for a wholesale account';
+		$data['heading_title'] = 'Sign in';
+		$data['text_account_already'] = '';
+		$data['language'] = $language;
 
 		$this->document->setTitle($data['heading_title']);
-
-		// Custom Fields
-		$data['custom_fields'] = [];
-
-		$this->load->model('account/custom_field');
-
-		$custom_fields = $this->model_account_custom_field->getCustomFields();
-
-		foreach ($custom_fields as $custom_field) {
-			if ($custom_field['location'] == 'account') {
-				$data['custom_fields'][] = $custom_field;
-			}
-		}
-
-		// Captcha
-		$this->load->model('setting/extension');
-
-		$extension_info = $this->model_setting_extension->getExtensionByCode('captcha', $this->config->get('config_captcha'));
-
-		if ($extension_info && $this->config->get('captcha_' . $this->config->get('config_captcha') . '_status') && in_array('register', (array)$this->config->get('config_captcha_page'))) {
-			$data['captcha'] = $this->load->controller('extension/' . $extension_info['extension'] . '/captcha/' . $extension_info['code']);
-		} else {
-			$data['captcha'] = '';
-		}
-
-		// Information
-		$this->load->model('catalog/information');
-
-		$information_info = $this->model_catalog_information->getInformation((int)$this->config->get('config_account_id'));
-
-		if ($information_info) {
-			$data['text_agree'] = sprintf($this->language->get('text_agree'), $this->url->link('information/information.info', 'language=' . $this->config->get('config_language') . '&information_id=' . $this->config->get('config_account_id')), $information_info['title']);
-		} else {
-			$data['text_agree'] = '';
-		}
-
-		$data['language'] = $this->config->get('config_language');
-		$data['country'] = $this->url->link('localisation/country', 'language=' . $data['language']);
-
-		$this->load->model('localisation/country');
-
-		$data['countries'] = $this->model_localisation_country->getCountries();
-		$data['business_types'] = ['Retailer', 'Wholesaler', 'Distributor', 'Reseller', 'Other'];
 
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['column_right'] = $this->load->controller('common/column_right');
@@ -474,8 +383,82 @@ class Register extends \Opencart\System\Engine\Controller {
 	}
 
 	/**
+	 * Moment 1: email + password side panel — unlock catalogue and wholesale prices.
+	 *
+	 * @return void
+	 */
+	public function hello(): void {
+		$json = [];
+		$language = (string)$this->config->get('config_language');
+		$email = oc_strtolower(trim((string)($this->request->post['email'] ?? '')));
+		$password = (string)($this->request->post['password'] ?? '');
+		$login_url = $this->url->link('account/register', 'language=' . $language . '&account=login', true);
+
+		if (!oc_validate_email($email)) {
+			$json['error'] = 'Enter a valid work email.';
+		}
+
+		if (!$json && oc_strlen($password) < 8) {
+			$json['error'] = 'Password must be 8 characters or more.';
+		}
+
+		$this->load->model('account/customer');
+		$this->load->model('account/trade');
+
+		$wholesale_id = $this->customerGroupId('Wholesale');
+
+		if (!$json && !$wholesale_id) {
+			$json['error'] = 'Wholesale accounts are unavailable right now.';
+		}
+
+		if (!$json) {
+			$existing = $this->model_account_customer->getCustomerByEmail($email);
+
+			if ($existing) {
+				if ($this->customer->login($email, $password)) {
+					$this->session->data['customer_token'] = oc_token(26);
+					$this->session->data['landing_passed'] = 1;
+					$json['redirect'] = $this->url->link('common/home', 'language=' . $language . '&customer_token=' . $this->session->data['customer_token'], true);
+				} else {
+					$json['error'] = 'That email is already registered. Sign in with your password.';
+					$json['login'] = $login_url;
+				}
+			} else {
+				try {
+					$local = explode('@', $email)[0] ?? 'Buyer';
+					$firstname = oc_substr(preg_replace('/[^a-zA-Z ]+/', '', $local) ?: 'Buyer', 0, 32);
+					$lastname = 'Wholesale';
+
+					$customer_id = $this->model_account_customer->addCustomer([
+						'customer_group_id' => $wholesale_id,
+						'firstname'         => $firstname,
+						'lastname'          => $lastname,
+						'email'             => $email,
+						'telephone'         => '',
+						'custom_field'      => [],
+						'password'          => $password,
+						'newsletter'        => 1,
+						'agree'             => 1
+					]);
+
+					$this->db->query("UPDATE `" . DB_PREFIX . "customer` SET `status` = '1', `customer_group_id` = '" . (int)$wholesale_id . "' WHERE `customer_id` = '" . (int)$customer_id . "'");
+					$this->db->query("DELETE FROM `" . DB_PREFIX . "customer_approval` WHERE `customer_id` = '" . (int)$customer_id . "' AND `type` = 'customer'");
+					$this->model_account_trade->addLeadProfile($customer_id);
+					$this->finishLeadLogin($customer_id, $email, $firstname, $lastname, $wholesale_id, '', false);
+					$json['redirect'] = $this->url->link('common/home', 'language=' . $language . '&customer_token=' . $this->session->data['customer_token'], true);
+				} catch (\Throwable $e) {
+					$json['error'] = 'Could not create your wholesale account. Please try again.';
+				}
+			}
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
 	 * Email-only wholesale lead signup from landing popup.
-	 * Creates (or resumes) a Wholesale account with no password step, auto-logs in, then sends to home.
+	 * Creates (or resumes) a Wholesale account with no password step, auto-logs in, then sends to welcome.
 	 *
 	 * @return void
 	 */

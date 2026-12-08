@@ -269,6 +269,7 @@ class Banner extends \Opencart\System\Engine\Controller {
 					'thumb'        => $this->model_tool_image->resize($thumb, $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height')),
 					'mobile_image' => $mobile_image,
 					'mobile_thumb' => $this->model_tool_image->resize($mobile_thumb, $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height')),
+					'video'        => (string)($value['video'] ?? ''),
 					'sort_order'   => $value['sort_order']
 				];
 			}

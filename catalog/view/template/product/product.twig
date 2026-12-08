@@ -1,164 +1,211 @@
 {{ header }}
-<nav class="cb-crumb" aria-label="Breadcrumb">
-  {% if collection_name %}<a href="{{ collection_href }}">{{ collection_name|title }}</a><span>/</span>{% endif %}
-  <span>{{ heading_title }}</span>
+<nav class="cb-pdpx__crumb" aria-label="Breadcrumb">
+  <a href="{{ home }}">Home</a>
+  {% if collection_name %}<span>/</span><a href="{{ collection_href }}">{{ collection_name }}</a>{% endif %}
+  <span>/</span><span>{{ heading_title }}</span>
 </nav>
 
-<section class="cb-pdp">
-  <div class="cb-pdp__gallery">
-    <div class="cb-pdp__main">
-      <img id="cb-pdp-photo" src="{{ gallery[0] }}" alt="{{ heading_title }}">
-    </div>
-    <div class="cb-pdp__thumbs">
-      {% for image in gallery|slice(1) %}
-      <button type="button" data-src="{{ image }}" aria-label="Show this image large"><img src="{{ image }}" alt=""></button>
+<section class="cb-pdpx">
+  <div class="cb-pdpx__gallery">
+    <div class="cb-pdpx__thumbs" role="tablist" aria-label="Product photos">
+      {% for image in gallery %}
+      <button type="button" class="cb-pdpx__thumb{% if loop.first %} is-on{% endif %}{% if image.type != 'photo' %} cb-pdpx__thumb--{{ image.type }}{% endif %}" data-src="{{ image.src }}" aria-label="{{ image.label ?: ('Photo ' ~ loop.index) }}">
+        <img src="{{ image.src }}" alt="">
+        {% if image.label %}<span>{{ image.label }}</span>{% endif %}
+        {% if image.type == 'video' %}
+        <i class="cb-pdpx__play" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"></path></svg></i>
+        {% endif %}
+      </button>
       {% endfor %}
     </div>
+    <div class="cb-pdpx__main">
+      <img id="cb-pdpx-photo" src="{{ gallery[0].src }}" alt="{{ heading_title }}">
+      <span class="cb-pdpx__zoom">Click to zoom</span>
+    </div>
   </div>
-  <div class="cb-pdp__info">
-    <span class="cb-badge cb-badge--static">{{ badge }}</span>
-    <p class="cb-pdp__meta">{{ category_name }}{% if collection_name %} · {{ collection_name|title }}{% endif %}</p>
+
+  <div class="cb-pdpx__info">
+    <p class="cb-pdpx__eyebrow">{{ eyebrow }}</p>
     <h1>{{ heading_title }}</h1>
-    {% if collection_name %}<p class="cb-pdp__collection">{{ collection_name|title }}</p>{% endif %}
-    <p class="cb-ship{% if ship_wait %} cb-ship--wait{% endif %}">{{ ship }}</p>
-    <p class="cb-pdp__summary">{{ summary }}</p>
-    <div class="cb-pdp__price">
-      <div class="cb-pdp__figures">
-        {% if can_buy %}
-          <div>
-            <span>Wholesale</span>
-            <strong>{{ wholesale_price }}</strong>
-            <small class="cb-pdp__was{% if wholesale_off %} is-off{% endif %}">{{ price }}</small>
-            {% if wholesale_off %}<em class="cb-pdp__off">{{ wholesale_off }}</em>{% endif %}
-          </div>
-        {% else %}
-          <div>
-            <span>Suggested retail</span>
-            <strong>Locked</strong>
-          </div>
-          <div>
-            <span>Your price</span>
-            <strong>Locked</strong>
-          </div>
-        {% endif %}
-      </div>
-      {% if can_buy %}
-        <h2>Add this case pack to your order.</h2>
-        <p>Case pack of {{ minimum }}. The cart opens with this quantity.</p>
-        <form class="cb-pdp__actions" action="{{ cart_add }}" method="post" data-oc-toggle="ajax">
-          <input type="hidden" name="product_id" value="{{ product_id }}">
-          <input type="hidden" name="quantity" value="{{ minimum }}">
-          <button type="submit" class="cb-btn cb-btn--black">Add to cart</button>
-          <a class="cb-btn cb-btn--line" href="{{ account }}">Go to your account</a>
-        </form>
-      {% elseif logged %}
-        <h2>Wholesale pricing is reserved for approved stockists.</h2>
-        <p>Your account can browse the catalog. Pricing and ordering unlock once you are approved for Wholesale.</p>
-        <div class="cb-pdp__actions">
-          <a class="cb-btn cb-btn--black" href="{{ account }}">Go to your account</a>
-          <a class="cb-btn cb-btn--line" href="{{ register }}">Apply for wholesale</a>
-        </div>
+    <div class="cb-pdpx__rating">
+      <span aria-hidden="true">★★★★★</span>
+      {% if review_count %}
+      <a href="#reviews">{{ rating|number_format(1) }} · {{ review_count }} reviews</a>
       {% else %}
-        <h2>Wholesale pricing is reserved for approved stockists.</h2>
-        <p>Sign in to view price, margin, inventory and quick-add controls.</p>
-        <div class="cb-pdp__actions">
-          <a class="cb-btn cb-btn--black" href="{{ login }}">Sign in to view pricing</a>
-          <a class="cb-btn cb-btn--line" href="{{ register }}">Apply for wholesale</a>
-        </div>
+      <span>5.0 · New</span>
+      {% endif %}
+      <span>· SKU {{ model }}</span>
+    </div>
+
+    <div class="cb-pdpx__prices">
+      {% if can_buy %}
+      <div>
+        <span>Wholesale</span>
+        <strong>{{ wholesale_price }}</strong>
+      </div>
+      <div>
+        <span>Suggested retail</span>
+        <strong>{{ msrp }}</strong>
+      </div>
+      <div>
+        <span>Your margin</span>
+        <strong>{{ margin }}%</strong>
+      </div>
+      {% else %}
+      <div>
+        <span>Wholesale</span>
+        <strong>Locked</strong>
+      </div>
+      <div>
+        <span>Suggested retail</span>
+        <strong>Locked</strong>
+      </div>
+      <div>
+        <span>Your margin</span>
+        <strong>—</strong>
+      </div>
       {% endif %}
     </div>
-    <dl class="cb-specs">
-      <div><dt>SKU</dt><dd>{{ model }}</dd></div>
-      <div><dt>MOQ / case pack</dt><dd>{{ minimum }} / {{ minimum }}</dd></div>
-      <div><dt>Dimensions</dt><dd>{{ dimensions }}</dd></div>
-      <div><dt>Material</dt><dd>{{ material }}</dd></div>
-      <div><dt>Technique</dt><dd>{{ technique }}</dd></div>
-      <div><dt>Lead time</dt><dd>{{ lead }}</dd></div>
-      <div><dt>Packing</dt><dd>{{ packing }}</dd></div>
-    </dl>
+
+    {% if colorways %}
+    <div class="cb-pdpx__colors">
+      <div class="cb-pdpx__colors-label">Colourway: <span>{{ colorway }}</span></div>
+      <div class="cb-pdpx__swatches">
+        {% for tone in colorways %}
+        {% if tone.href %}
+        <a class="cb-pdpx__swatch{% if tone.active %} is-on{% endif %}" href="{{ tone.href }}" aria-label="{{ tone.name }}" title="{{ tone.name }}"><img src="{{ tone.image }}" alt=""></a>
+        {% else %}
+        <button type="button" class="cb-pdpx__swatch{% if tone.active %} is-on{% endif %}" aria-label="{{ tone.name }}" title="{{ tone.name }}"><img src="{{ tone.image }}" alt=""></button>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if can_buy %}
+    <div class="cb-pdpx__buy">
+      <div class="cb-pdpx__qty" data-min="{{ minimum }}">
+        <button type="button" data-qty="-1" aria-label="Less">−</button>
+        <span id="cb-pdpx-qty">{{ minimum }}</span>
+        <button type="button" data-qty="1" aria-label="More">+</button>
+      </div>
+      <form class="cb-pdpx__add" action="{{ cart_add }}" method="post" data-oc-toggle="ajax">
+        <input type="hidden" name="product_id" value="{{ product_id }}">
+        <input type="hidden" name="quantity" id="cb-pdpx-qty-input" value="{{ minimum }}">
+        <button type="submit">Add to cart · <span id="cb-pdpx-add-label">{{ add_total }}</span></button>
+      </form>
+      <button type="button" class="cb-pdpx__save cb-heart" data-wishlist="{{ product_id }}" aria-label="Save">♡</button>
+    </div>
+    <div class="cb-pdpx__meta">
+      <span>Minimum {{ minimum }} · sold in sets of {{ minimum }}</span>
+      <span>{{ ship }}</span>
+    </div>
+    {% elseif logged %}
+    <div class="cb-pdpx__gate">
+      <p>Your wholesale account can browse this piece. Pricing unlocks for Trade or Wholesale stockists.</p>
+      <a class="cb-pdpx__cta" href="{{ account }}">Go to your account</a>
+    </div>
+    {% else %}
+    <div class="cb-pdpx__gate">
+      <p>Sign in with your work email to see wholesale pricing and add case packs.</p>
+      <button type="button" class="cb-pdpx__cta" data-hello-open>See the full collection</button>
+    </div>
+    {% endif %}
+
+    <div class="cb-pdpx__note">{{ studio_note }}</div>
+
+    <div class="cb-pdpx__accordions">
+      <details open>
+        <summary>Size &amp; materials</summary>
+        <div>{{ size_materials }}</div>
+      </details>
+      <details>
+        <summary>Packing &amp; carton</summary>
+        <div>{{ packing }}</div>
+      </details>
+      <details>
+        <summary>Selling tips for your store</summary>
+        <div>{{ selling_tips }}</div>
+      </details>
+      <details>
+        <summary>Downloads: photos and line sheet</summary>
+        <div>{{ downloads_note }}</div>
+      </details>
+    </div>
   </div>
 </section>
 
-<section class="cb-coll-products">
-  <div class="cb-head">
-    <div>
-      <p class="cb-kicker">Complete the shelf</p>
-      <h2>Related products</h2>
-    </div>
-    <a class="cb-btn cb-btn--line" href="{{ view_all }}">View all →</a>
+<section class="cb-pdpx-artisan">
+  <img src="{{ artisan_image }}" alt="Artisan at work in the Craft Boat studio">
+  <div>
+    <p class="cb-pdpx-artisan__script">from the hands of ~</p>
+    <h2>{{ artisan_name }}, {{ artisan_years }}</h2>
+    <p>{{ artisan_bio|slice(0, 220) }}{% if artisan_bio|length > 220 %}…{% endif %}</p>
+    <a href="{{ shelf_card }}">Download the shelf card (PDF)</a>
   </div>
-  <div class="cb-grid">
+</section>
+
+{% if related_products %}
+<section class="cb-pdpx-related">
+  <h2>{{ complete_title }}</h2>
+  <div class="cb-pdpx-related__grid">
     {% for product in related_products %}
-    <a class="cb-card" href="{{ product.href }}">
-      <span class="cb-badge">{{ product.badge }}</span>
-      <span class="cb-heart" role="button" tabindex="0" data-wishlist="{{ product.product_id }}" aria-label="Save"><img src="catalog/view/image/craftboat/heart.svg" alt=""></span>
-      <span class="cb-card__media"><img class="cb-card__img" src="{{ product.image }}" alt="{{ product.name }}"></span>
-      <div>
-        <div class="cb-meta"><span>{{ product.category }}</span><span>{{ product.sku }}</span></div>
-        <h3>{{ product.name }}</h3>
-        <p class="cb-collection">{{ product.collection|title }}</p>
-      </div>
-      <div>
-        <p class="cb-ship{% if product.wait %} cb-ship--wait{% endif %}">{{ product.ship }}</p>
-        <hr>
-        <span class="cb-card__foot"><span>{% if product.role_price %}{% if product.role_base %}<s class="cb-card__was">{{ product.role_base }}</s>{% endif %}{{ product.role_price }}{% elseif logged %}Pricing locked for this account{% else %}Sign in to view pricing{% endif %}</span> <span class="cb-arrow" aria-hidden="true"></span></span>
-      </div>
+    <a href="{{ product.href }}">
+      <span class="cb-pdpx-related__media"><img src="{{ product.image }}" alt=""></span>
+      <span class="cb-pdpx-related__name">{{ product.name }}</span>
+      <span class="cb-pdpx-related__price">{% if product.wholesale_price %}{{ product.wholesale_price }}{% elseif product.role_price %}{{ product.role_price }}{% else %}Sign in for price{% endif %} · Min. {{ product.minimum }}</span>
     </a>
     {% endfor %}
   </div>
 </section>
+{% endif %}
 
-<section class="cb-coll-story">
-  <div class="cb-coll-story__photo" style="background-image:url('catalog/view/image/craftboat/collection-story.png')"></div>
-  <div class="cb-coll-story__copy">
-    <p class="cb-kicker">The making story</p>
-    <h2 class="cb-display">Made as a family, finished by hand.</h2>
-    <p>Hand-carved blocks register each colour separately before the printed cotton is wrapped, pleated, stitched or bound in Jaipur.</p>
-    <p><a class="cb-btn cb-btn--black" href="{{ about }}">Discover Craft Boat’s process →</a></p>
-  </div>
-</section>
+{% if review_status %}
+<div id="reviews" class="cb-pdpx-reviews">{{ review }}</div>
+{% endif %}
 
-<section class="cb-unlock">
-  <div>
-    <p class="cb-kicker">Shopping for yourself?</p>
-    <h2 class="cb-display">Unlock wholesale pricing and add full case packs.</h2>
-  </div>
-  <div class="cb-unlock__actions">
-    <a class="cb-btn cb-btn--black" href="{{ register }}">Apply for a wholesale account →</a>
-    <a class="cb-unlock__login" href="{{ logged ? account : login }}">{% if logged %}Go to your account{% else %}Already approved? Sign in{% endif %}</a>
-  </div>
-</section>
-
-<section class="cb-retail">
-  <img class="cb-retail__mark" src="catalog/view/image/craftboat/pattern.svg" alt="">
-  <div>
-    <p class="cb-kicker">Shopping for yourself?</p>
-    <h2 class="cb-display">Buy individual pieces from our retail store.</h2>
-  </div>
-  <a class="cb-btn cb-btn--white" href="https://www.seedsofanaar.com/" target="_blank" rel="noopener">Seeds of Anaar <img src="catalog/view/image/craftboat/external.svg" alt=""></a>
-</section>
 <script>
-document.querySelectorAll('.cb-pdp__thumbs button').forEach(function (button) {
-  button.addEventListener('click', function () {
-    var photo = document.getElementById('cb-pdp-photo');
-    var thumb = button.querySelector('img');
-    if (!photo || !thumb) return;
-    var next = thumb.getAttribute('src');
-    var current = photo.getAttribute('src');
-    photo.setAttribute('src', next);
-    thumb.setAttribute('src', current);
-    button.setAttribute('data-src', current);
-    photo.closest('.cb-pdp__main').scrollIntoView({ behavior: 'smooth', block: 'start' });
+(function () {
+  var photo = document.getElementById('cb-pdpx-photo');
+  document.querySelectorAll('.cb-pdpx__thumb').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.cb-pdpx__thumb').forEach(function (b) { b.classList.remove('is-on'); });
+      btn.classList.add('is-on');
+      if (photo) photo.src = btn.getAttribute('data-src');
+    });
   });
-});
-if (window.jQuery) {
-  jQuery(document).on('ajaxSuccess', function (event, xhr, settings) {
-    if (!settings.url || settings.url.indexOf('checkout/cart.add') === -1) return;
-    var json = xhr.responseJSON || {};
-    if (!json.success) return;
-    var opener = document.querySelector('[data-cart-open]');
-    if (opener) opener.click();
-  });
-}
+
+  var qtyWrap = document.querySelector('.cb-pdpx__qty');
+  var qtyLabel = document.getElementById('cb-pdpx-qty');
+  var qtyInput = document.getElementById('cb-pdpx-qty-input');
+  var addLabel = document.getElementById('cb-pdpx-add-label');
+  var unitText = addLabel ? addLabel.textContent : '';
+  var min = Number((qtyWrap && qtyWrap.getAttribute('data-min')) || {{ minimum|default(1) }});
+
+  if (qtyWrap && qtyLabel && qtyInput) {
+    qtyWrap.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-qty]');
+      if (!btn) return;
+      var next = Number(qtyLabel.textContent || min) + (Number(btn.getAttribute('data-qty')) * min);
+      if (next < min) next = min;
+      qtyLabel.textContent = String(next);
+      qtyInput.value = String(next);
+      if (addLabel && unitText) {
+        var packs = next / min;
+        addLabel.textContent = packs <= 1 ? unitText : (unitText + ' × ' + packs);
+      }
+    });
+  }
+
+  if (window.jQuery) {
+    jQuery(document).on('ajaxSuccess', function (event, xhr, settings) {
+      if (!settings.url || settings.url.indexOf('checkout/cart.add') === -1) return;
+      var json = xhr.responseJSON || {};
+      if (!json.success) return;
+      var opener = document.querySelector('[data-cart-open]');
+      if (opener) opener.click();
+    });
+  }
+})();
 </script>
 {{ footer }}

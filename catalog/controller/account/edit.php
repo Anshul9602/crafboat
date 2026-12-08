@@ -28,13 +28,14 @@ class Edit extends \Opencart\System\Engine\Controller {
 		$this->load->model('account/customer');
 
 		$customer_info = $this->model_account_customer->getCustomer($this->customer->getId());
-		$business_form = $this->model_account_trade->needsBusinessProfile();
+		// Wholesale/trade accounts always edit the full business profile, not only name/email.
+		$business_form = $this->model_account_trade->hasTradeRole() || $this->model_account_trade->needsBusinessProfile();
 
 		$data['business_form'] = $business_form;
 		$data['heading_title'] = $this->language->get('heading_title');
-		$data['intro'] = $business_form
-			? 'Add your business details to unlock wholesale pricing and the full catalog.'
-			: 'Update the personal details used on your Craft Boat trade account.';
+		$data['intro'] = $this->model_account_trade->isProfileComplete((int)$this->customer->getId())
+			? 'Update the business details on your Craft Boat wholesale account.'
+			: 'Add your business details to unlock wholesale pricing and the full catalog.';
 		$data['save'] = $this->url->link('account/edit.save', 'language=' . $language . '&customer_token=' . $this->session->data['customer_token']);
 		$data['back'] = $this->url->link('account/account', 'language=' . $language . '&customer_token=' . $this->session->data['customer_token']);
 		$data['language'] = $language;
@@ -130,7 +131,9 @@ class Edit extends \Opencart\System\Engine\Controller {
 		$this->load->model('account/trade');
 		$this->load->model('account/customer');
 
-		$business_form = $this->model_account_trade->needsBusinessProfile() || isset($this->request->post['company']);
+		$business_form = $this->model_account_trade->hasTradeRole()
+			|| $this->model_account_trade->needsBusinessProfile()
+			|| isset($this->request->post['company']);
 
 		if (!$json && $business_form) {
 			$this->saveBusinessProfile($json, $language);

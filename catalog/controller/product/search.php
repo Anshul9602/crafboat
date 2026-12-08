@@ -28,12 +28,6 @@ class Search extends \Opencart\System\Engine\Controller {
 			return;
 		}
 
-		if ($this->model_account_trade->requiresCompletion()) {
-			$this->response->redirect($this->url->link('account/complete', 'language=' . $language . '&customer_token=' . ($this->session->data['customer_token'] ?? ''), true));
-
-			return;
-		}
-
 		if (isset($this->request->get['search'])) {
 			$filter_search = (string)$this->request->get['search'];
 		} else {

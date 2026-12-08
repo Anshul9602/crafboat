@@ -3,6 +3,7 @@
   <div id="content" class="col-12 cb-apply__shell">{{ content_top }}
     <div class="cb-apply__intro">
       <h1>{{ heading_title }}</h1>
+      {% if intro %}<p>{{ intro }}</p>{% endif %}
     </div>
 
     {% if business_form %}
@@ -165,7 +166,7 @@
         <div class="row g-3 cb-apply__uploads">
           <div class="col-md-4 required">
             <div class="cb-apply__upload">
-              <label class="form-label">Trade license / GST certificate</label>
+              <label class="form-label">Business license / GST certificate</label>
               <button type="button" data-oc-toggle="upload" data-oc-url="{{ upload }}" data-oc-size-max="{{ config_file_max_size }}" data-oc-size-error="{{ error_upload_size }}" data-oc-target="#input-trade-license" data-oc-accept="jpg,jpeg,png,webp,gif,pdf" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" class="btn btn-light">Upload</button>
               <span class="cb-upload-preview"></span>
               <input type="hidden" name="trade_license" id="input-trade-license" value="{{ trade_license }}"/>

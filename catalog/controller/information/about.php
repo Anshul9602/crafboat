@@ -14,7 +14,7 @@ class About extends \Opencart\System\Engine\Controller {
 		$this->document->setDescription('Craft Boat is a multidisciplinary design and manufacturing studio in Jaipur, making handmade paper and textile objects since 2015.');
 
 		$data['shop'] = $this->url->link('product/category', 'language=' . $language . '&path=100');
-		$data['register'] = $this->url->link('account/register', 'language=' . $language . '&account=wholesale');
+		$data['register'] = $this->url->link('common/home', 'language=' . $language . '&hello=1');
 		$data['contact'] = $this->url->link('information/contact', 'language=' . $language);
 		$data['paper'] = $this->url->link('product/collection', 'language=' . $language . '&collection=stationery-paper-goods-moss-green-story');
 		$data['collaborations'] = 'https://shopcraftboat.com/index.php?route=common/collab';

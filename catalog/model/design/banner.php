@@ -8,6 +8,14 @@ namespace Opencart\Catalog\Model\Design;
  * @package Opencart\Catalog\Model\Design
  */
 class Banner extends \Opencart\System\Engine\Model {
+	private function ensureSchema(): void {
+		$column = $this->db->query("SHOW COLUMNS FROM `" . DB_PREFIX . "banner_image` LIKE 'video'");
+
+		if (!$column->num_rows) {
+			$this->db->query("ALTER TABLE `" . DB_PREFIX . "banner_image` ADD COLUMN `video` VARCHAR(255) NOT NULL DEFAULT '' AFTER `mobile_image`");
+		}
+	}
+
 	/**
 	 * Get Banner
 	 *
@@ -24,6 +32,8 @@ class Banner extends \Opencart\System\Engine\Model {
 	 * $banner_info = $this->model_design_banner->getBanner($banner_id);
 	 */
 	public function getBanner(int $banner_id): array {
+		$this->ensureSchema();
+
 		$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "banner` `b` LEFT JOIN `" . DB_PREFIX . "banner_image` `bi` ON (`b`.`banner_id` = `bi`.`banner_id`) WHERE `b`.`banner_id` = '" . (int)$banner_id . "' AND `b`.`status` = '1' AND `bi`.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY `bi`.`sort_order` ASC");
 
 		return $query->rows;
@@ -35,7 +45,9 @@ class Banner extends \Opencart\System\Engine\Model {
 	 * @return array<int, array<string, string>>
 	 */
 	public function getPageBanners(string $name): array {
-		$query = $this->db->query("SELECT `bi`.`title`, `bi`.`link`, `bi`.`image`, `bi`.`mobile_image` FROM `" . DB_PREFIX . "banner` `b` LEFT JOIN `" . DB_PREFIX . "banner_image` `bi` ON (`b`.`banner_id` = `bi`.`banner_id`) WHERE `b`.`name` = '" . $this->db->escape($name) . "' AND `b`.`status` = '1' AND `bi`.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY `bi`.`sort_order` ASC, `bi`.`banner_image_id` ASC");
+		$this->ensureSchema();
+
+		$query = $this->db->query("SELECT `bi`.`title`, `bi`.`link`, `bi`.`image`, `bi`.`mobile_image`, `bi`.`video` FROM `" . DB_PREFIX . "banner` `b` LEFT JOIN `" . DB_PREFIX . "banner_image` `bi` ON (`b`.`banner_id` = `bi`.`banner_id`) WHERE `b`.`name` = '" . $this->db->escape($name) . "' AND `b`.`status` = '1' AND `bi`.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY `bi`.`sort_order` ASC, `bi`.`banner_image_id` ASC");
 
 		$banners = [];
 
@@ -56,7 +68,9 @@ class Banner extends \Opencart\System\Engine\Model {
 	 * @return array<int, array<string, string>>
 	 */
 	public function getAllPageBanners(): array {
-		$query = $this->db->query("SELECT `b`.`name`, `bi`.`title`, `bi`.`link`, `bi`.`image`, `bi`.`mobile_image` FROM `" . DB_PREFIX . "banner` `b` LEFT JOIN `" . DB_PREFIX . "banner_image` `bi` ON (`b`.`banner_id` = `bi`.`banner_id`) WHERE `b`.`status` = '1' AND `bi`.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY CASE WHEN `b`.`name` = 'Homepage' THEN 0 ELSE 1 END, `b`.`name` ASC, `bi`.`sort_order` ASC, `bi`.`banner_image_id` ASC");
+		$this->ensureSchema();
+
+		$query = $this->db->query("SELECT `b`.`name`, `bi`.`title`, `bi`.`link`, `bi`.`image`, `bi`.`mobile_image`, `bi`.`video` FROM `" . DB_PREFIX . "banner` `b` LEFT JOIN `" . DB_PREFIX . "banner_image` `bi` ON (`b`.`banner_id` = `bi`.`banner_id`) WHERE `b`.`status` = '1' AND `bi`.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY CASE WHEN `b`.`name` = 'Homepage' THEN 0 ELSE 1 END, `b`.`name` ASC, `bi`.`sort_order` ASC, `bi`.`banner_image_id` ASC");
 
 		$banners = [];
 		$seen = [];
@@ -89,24 +103,41 @@ class Banner extends \Opencart\System\Engine\Model {
 	 */
 	private function bannerImage(array $row): ?array {
 		$image = html_entity_decode((string)$row['image'], ENT_QUOTES, 'UTF-8');
+		$video = html_entity_decode((string)($row['video'] ?? ''), ENT_QUOTES, 'UTF-8');
+		$mobile = html_entity_decode((string)($row['mobile_image'] ?? ''), ENT_QUOTES, 'UTF-8');
+		$image_is_video = $image !== '' && (bool)preg_match('/\.(mp4|webm|mov)(\?.*)?$/i', $image);
 
-		if ($image === '' || !is_file(DIR_IMAGE . $image)) {
-			return null;
+		if ($image_is_video && $video === '') {
+			$video = $image;
+			$image = '';
 		}
 
-		$mobile = html_entity_decode((string)($row['mobile_image'] ?? ''), ENT_QUOTES, 'UTF-8');
+		if ($video !== '' && !is_file(DIR_IMAGE . $video)) {
+			$video = '';
+		}
 
-		if ($mobile === '' || !is_file(DIR_IMAGE . $mobile)) {
+		if ($image !== '' && !is_file(DIR_IMAGE . $image)) {
+			$image = '';
+		}
+
+		if ($mobile !== '' && !is_file(DIR_IMAGE . $mobile)) {
 			$mobile = '';
 		}
 
+		if ($image === '' && $video === '' && $mobile === '') {
+			return null;
+		}
+
 		$base = rtrim((string)$this->config->get('config_url'), '/') . '/image/';
+		$poster = $image !== '' ? $image : $mobile;
 
 		return [
 			'title'  => (string)$row['title'],
 			'link'   => (string)$row['link'],
-			'image'  => $base . $image,
-			'mobile' => $mobile !== '' ? $base . $mobile : ''
+			'image'  => $image !== '' ? $base . $image : ($mobile !== '' ? $base . $mobile : ''),
+			'mobile' => $mobile !== '' ? $base . $mobile : '',
+			'video'  => $video !== '' ? $base . $video : '',
+			'poster' => $poster !== '' ? $base . $poster : ''
 		];
 	}
 }

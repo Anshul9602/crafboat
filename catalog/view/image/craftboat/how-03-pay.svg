@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 120" fill="none" aria-hidden="true">
+  <g stroke="#2F3133" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- gift body -->
+    <path d="M62 56h96v46H62z"/>
+    <path d="M62 74h96"/>
+    <path d="M110 56v46"/>
+    <!-- lid -->
+    <path d="M54 44h112v14H54z"/>
+    <path d="M54 44l8-10h96l8 10"/>
+    <!-- ribbon -->
+    <path d="M110 34v68"/>
+    <path d="M54 63h112"/>
+    <!-- bow -->
+    <path d="M110 44c-16-12-28-4-28 6 0 10 14 12 28 16 14-4 28-6 28-16 0-10-12-18-28-6z"/>
+    <path d="M94 40c5 3 10 5 16 5M126 40c-5 3-10 5-16 5"/>
+    <path d="M110 44v8"/>
+  </g>
+</svg>
