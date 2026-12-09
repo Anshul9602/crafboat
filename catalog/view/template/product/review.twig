@@ -1,40 +1,54 @@
-<form id="form-review">
-  <div id="review">{{ list }}</div>
-  <h2>{{ text_write }}</h2>
-  {% if review_guest %}
-    <div class="mb-3 required">
-      <label for="input-author" class="form-label">{{ entry_author }}</label> <input type="text" name="author" value="{{ customer }}" id="input-author" class="form-control"/>
-      <div id="error-author" class="invalid-feedback"></div>
-    </div>
-    <div class="mb-3 required">
-      <label for="input-text" class="form-label">{{ entry_review }}</label> <textarea name="text" rows="5" id="input-text" class="form-control"></textarea>
-      <div id="error-text" class="invalid-feedback"></div>
-      <div class="invalid-feedback">{{ text_note }}</div>
-    </div>
-    <div class="row mb-3 required">
-      <label class="form-label">{{ entry_rating }}</label>
-      <div id="input-rating">
-        {{ entry_bad }}&nbsp;
-        <input type="radio" name="rating" value="1" class="form-check-input"/>
-        &nbsp;
-        <input type="radio" name="rating" value="2" class="form-check-input"/>
-        &nbsp;
-        <input type="radio" name="rating" value="3" class="form-check-input"/>
-        &nbsp;
-        <input type="radio" name="rating" value="4" class="form-check-input"/>
-        &nbsp;
-        <input type="radio" name="rating" value="5" class="form-check-input"/>
-        &nbsp;{{ entry_good }}
+<form id="form-review" class="cb-review">
+  <div id="review" class="cb-review__list">{{ list }}</div>
+  <div class="cb-review__write" id="cb-review-write">
+    {% if review_guest and not already_reviewed %}
+    <h2>{{ text_write }}</h2>
+      <div class="cb-review__fields">
+        <div class="cb-review__field required">
+          <label for="input-author" class="form-label">{{ entry_author }}</label>
+          <input type="text" name="author" value="{{ customer }}" id="input-author" class="form-control"/>
+          <div id="error-author" class="invalid-feedback"></div>
+        </div>
+        <div class="cb-review__field required">
+          <label for="input-text" class="form-label">{{ entry_review }}</label>
+          <textarea name="text" rows="5" id="input-text" class="form-control"></textarea>
+          <div id="error-text" class="invalid-feedback"></div>
+          <div class="cb-review__note">{{ text_note }}</div>
+        </div>
+        <div class="cb-review__field required">
+          <label class="form-label">{{ entry_rating }}</label>
+          <div id="input-rating" class="cb-review__rating">
+            <span>{{ entry_bad }}</span>
+            <input type="radio" name="rating" value="1" class="form-check-input"/>
+            <input type="radio" name="rating" value="2" class="form-check-input"/>
+            <input type="radio" name="rating" value="3" class="form-check-input"/>
+            <input type="radio" name="rating" value="4" class="form-check-input"/>
+            <input type="radio" name="rating" value="5" class="form-check-input"/>
+            <span>{{ entry_good }}</span>
+          </div>
+          <div id="error-rating" class="invalid-feedback"></div>
+        </div>
+        {{ captcha }}
+        <div class="cb-review__actions">
+          <button type="submit" id="button-review" class="cb-btn cb-btn--black">{{ button_continue }}</button>
+        </div>
       </div>
-      <div id="error-rating" class="invalid-feedback"></div>
-    </div>
-    {{ captcha }}
-    <div class="text-end">
-      <button type="submit" id="button-review" class="btn btn-primary">{{ button_continue }}</button>
-    </div>
-  {% else %}
-    {{ text_login }}
-  {% endif %}
+      <div class="cb-review__thanks" id="cb-review-thanks" hidden>
+        <h3>{{ text_thanks }}</h3>
+        <p id="cb-review-thanks-msg">{{ text_thanks_body }}</p>
+        <p class="cb-review__thanks-note">{{ text_thanks_note }}</p>
+      </div>
+    {% elseif already_reviewed %}
+      <div class="cb-review__thanks" id="cb-review-thanks">
+        <h3>{{ text_thanks }}</h3>
+        <p>{{ text_already }}</p>
+        <p class="cb-review__thanks-note">{{ text_thanks_note }}</p>
+      </div>
+    {% else %}
+      <h2>{{ text_write }}</h2>
+      <p class="cb-review__login">{{ text_login }}</p>
+    {% endif %}
+  </div>
 </form>
 <script type="text/javascript"><!--
 $('#review').on('click', '.pagination a', function(e) {
@@ -43,11 +57,9 @@ $('#review').on('click', '.pagination a', function(e) {
     $('#review').load(this.href);
 });
 
-// Forms
+{% if review_guest and not already_reviewed %}
 $('#form-review').on('submit', function(e) {
     e.preventDefault();
-
-    var element = this;
 
     $.ajax({
         url: 'index.php?route=product/review.write&language={{ language }}&review_token={{ review_token }}&product_id={{ product_id }}',
@@ -77,13 +89,35 @@ $('#form-review').on('submit', function(e) {
                     $('#input-' + key.replaceAll('_', '-')).addClass('is-invalid').find('.form-control, .form-select, .form-check-input, .form-check-label').addClass('is-invalid');
                     $('#error-' + key.replaceAll('_', '-')).html(json['error'][key]).addClass('d-block');
                 }
+
+                if (json['already_reviewed']) {
+                    var fields = document.querySelector('#cb-review-write .cb-review__fields');
+                    var thanks = document.getElementById('cb-review-thanks');
+                    var msg = document.getElementById('cb-review-thanks-msg');
+                    if (msg) msg.textContent = json['error']['warning'] || '{{ text_already|e('js') }}';
+                    if (fields) fields.hidden = true;
+                    if (thanks) thanks.hidden = false;
+                }
             }
 
             if (json['success']) {
-                $('#alert').prepend('<div class="alert alert-success alert-dismissible"><i class="fa-solid fa-circle-exclamation"></i> ' + json['success'] + ' <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>');
+                var fields = document.querySelector('#cb-review-write .cb-review__fields');
+                var thanks = document.getElementById('cb-review-thanks');
+                var msg = document.getElementById('cb-review-thanks-msg');
+                var empty = document.querySelector('#review .cb-review__empty');
+
+                if (msg) msg.textContent = json['success'];
+                if (fields) fields.hidden = true;
+                if (thanks) thanks.hidden = false;
+                if (empty) empty.hidden = true;
 
                 $('#input-text').val('');
                 $('#input-rating input[type=\'radio\']').prop('checked', false);
+
+                var write = document.getElementById('cb-review-write');
+                if (write && write.scrollIntoView) {
+                    write.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
             }
         },
         error: function(xhr, ajaxOptions, thrownError) {
@@ -91,4 +125,5 @@ $('#form-review').on('submit', function(e) {
         }
     });
 });
+{% endif %}
 //--></script>

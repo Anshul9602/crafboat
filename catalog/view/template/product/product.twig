@@ -158,11 +158,51 @@
   <h2>{{ complete_title }}</h2>
   <div class="cb-pdpx-related__grid">
     {% for product in related_products %}
-    <a href="{{ product.href }}">
-      <span class="cb-pdpx-related__media"><img src="{{ product.image }}" alt=""></span>
-      <span class="cb-pdpx-related__name">{{ product.name }}</span>
-      <span class="cb-pdpx-related__price">{% if product.wholesale_price %}{{ product.wholesale_price }}{% elseif product.role_price %}{{ product.role_price }}{% else %}Sign in for price{% endif %} · Min. {{ product.minimum }}</span>
-    </a>
+    <article class="cb-trade-card">
+      <a class="cb-trade-card__media" href="{{ product.href }}">
+        <img src="{{ product.image }}" alt="{{ product.name }}">
+        {% if product.tag_label %}<span class="cb-trade-card__tag">{{ product.tag_label }}</span>{% endif %}
+      </a>
+      <a class="cb-trade-card__name" href="{{ product.href }}">{{ product.name }}</a>
+      {% if product.swatches %}
+      <div class="cb-trade-card__swatches">
+        {% for swatch in product.swatches %}
+        <span title="{{ swatch.name }}" style="background:{{ swatch.bg }}"></span>
+        {% endfor %}
+        {% if product.swatch_more %}<em>{{ product.swatch_more }}</em>{% endif %}
+      </div>
+      {% endif %}
+      <div class="cb-trade-card__price">
+        {% if product.wholesale_price %}
+        <strong>{{ product.wholesale_price }}</strong>
+        {% if product.msrp %}<span>MSRP {{ product.msrp }}</span>{% endif %}
+        {% elseif can_buy %}
+        <strong>Price locked</strong>
+        {% else %}
+        <strong class="is-locked" data-hello-open>Sign in to see wholesale price</strong>
+        {% endif %}
+      </div>
+      <div class="cb-trade-card__meta">Min. {{ product.minimum }} · {{ product.ship_short|default('Ready to ship') }}</div>
+      <div class="cb-trade-card__actions">
+        {% if can_buy %}
+        <div class="cb-trade-qty" data-min="{{ product.minimum }}">
+          <button type="button" data-qty="-1" aria-label="Less">−</button>
+          <input type="number" value="{{ product.minimum }}" min="{{ product.minimum }}" step="{{ product.minimum }}" aria-label="Quantity">
+          <button type="button" data-qty="1" aria-label="More">+</button>
+        </div>
+        <form class="cb-trade-card__add" action="{{ cart_add }}" method="post" data-oc-toggle="ajax">
+          <input type="hidden" name="product_id" value="{{ product.product_id }}">
+          <input type="hidden" name="quantity" value="{{ product.minimum }}" data-qty-input>
+          <button type="submit">Add to cart</button>
+        </form>
+        {% else %}
+        <button type="button" class="cb-trade-card__gate" data-hello-open>Sign in to buy</button>
+        {% endif %}
+        <button type="button" class="cb-trade-card__save cb-heart" data-wishlist="{{ product.product_id }}" aria-label="Save">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F3133" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"></path></svg>
+        </button>
+      </div>
+    </article>
     {% endfor %}
   </div>
 </section>
@@ -243,15 +283,23 @@
     });
   }
 
-  if (window.jQuery) {
-    jQuery(document).on('ajaxSuccess', function (event, xhr, settings) {
-      if (!settings.url || settings.url.indexOf('checkout/cart.add') === -1) return;
-      var json = xhr.responseJSON || {};
-      if (!json.success) return;
-      var opener = document.querySelector('[data-cart-open]');
-      if (opener) opener.click();
+  var related = document.querySelector('.cb-pdpx-related');
+  if (related) {
+    related.addEventListener('click', function (e) {
+      var qtyBtn = e.target.closest('[data-qty]');
+      if (!qtyBtn) return;
+      var wrap = qtyBtn.closest('.cb-trade-qty');
+      if (!wrap || !related.contains(wrap)) return;
+      var input = wrap.querySelector('input');
+      var formQty = wrap.parentElement && wrap.parentElement.querySelector('[data-qty-input]');
+      var cardMin = Number(wrap.getAttribute('data-min') || 1);
+      var next = Number((input && input.value) || cardMin) + (Number(qtyBtn.getAttribute('data-qty')) * cardMin);
+      if (next < cardMin) next = cardMin;
+      if (input) input.value = next;
+      if (formQty) formQty.value = next;
     });
   }
+
 })();
 </script>
 {{ footer }}

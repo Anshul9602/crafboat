@@ -384,6 +384,19 @@ window.cbSetCartCount = function (units) {
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') closeCart();
   });
+
+  if (window.jQuery) {
+    jQuery(document).on('ajaxSuccess', function (event, xhr, settings) {
+      if (!settings.url || settings.url.indexOf('checkout/cart.add') === -1) return;
+      var json = xhr.responseJSON;
+      if (!json) {
+        try { json = JSON.parse(xhr.responseText); } catch (err) { return; }
+      }
+      if (!json || !json.success) return;
+      var opener = document.querySelector('[data-cart-open]');
+      if (opener) opener.click();
+    });
+  }
 })();
 </script>
 <div id="cb-saved" hidden data-add="{{ wishlist_add }}" data-remove="{{ wishlist_remove }}" data-ids="{{ saved_ids|join(',') }}"></div>

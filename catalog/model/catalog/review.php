@@ -89,4 +89,17 @@ class Review extends \Opencart\System\Engine\Model {
 
 		return (int)$query->row['total'];
 	}
+
+	/**
+	 * Has the logged-in customer already reviewed this product (pending or approved)?
+	 */
+	public function hasCustomerReviewedProduct(int $product_id, int $customer_id): bool {
+		if ($product_id < 1 || $customer_id < 1) {
+			return false;
+		}
+
+		$query = $this->db->query("SELECT `review_id` FROM `" . DB_PREFIX . "review` WHERE `product_id` = '" . (int)$product_id . "' AND `customer_id` = '" . (int)$customer_id . "' LIMIT 1");
+
+		return (bool)$query->num_rows;
+	}
 }

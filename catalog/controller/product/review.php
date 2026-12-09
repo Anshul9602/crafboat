@@ -26,6 +26,14 @@ class Review extends \Opencart\System\Engine\Controller {
 
 		$data['list'] = $this->getList();
 
+		$this->load->model('catalog/review');
+
+		$data['already_reviewed'] = false;
+
+		if ($this->customer->isLogged()) {
+			$data['already_reviewed'] = $this->model_catalog_review->hasCustomerReviewedProduct($data['product_id'], (int)$this->customer->getId());
+		}
+
 		if ($this->customer->isLogged() || $this->config->get('config_review_guest')) {
 			$data['review_guest'] = true;
 		} else {
@@ -104,6 +112,7 @@ class Review extends \Opencart\System\Engine\Controller {
 		}
 
 		$review_total = $this->model_catalog_review->getTotalReviewsByProductId($product_id);
+		$data['review_total'] = $review_total;
 
 		$data['pagination'] = $this->load->controller('common/pagination', [
 			'total' => $review_total,
@@ -183,6 +192,13 @@ class Review extends \Opencart\System\Engine\Controller {
 			}
 		}
 
+		$this->load->model('catalog/review');
+
+		if ($this->customer->isLogged() && $this->model_catalog_review->hasCustomerReviewedProduct($product_id, (int)$this->customer->getId())) {
+			$json['error']['warning'] = $this->language->get('error_already');
+			$json['already_reviewed'] = true;
+		}
+
 		// Captcha
 		$this->load->model('setting/extension');
 
@@ -197,8 +213,6 @@ class Review extends \Opencart\System\Engine\Controller {
 		}
 
 		if (!$json) {
-			$this->load->model('catalog/review');
-
 			$this->model_catalog_review->addReview($product_id, $this->request->post);
 
 			$json['success'] = $this->language->get('text_success');

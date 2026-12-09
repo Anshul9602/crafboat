@@ -1,25 +1,31 @@
 {% if reviews %}
-  {% for review in reviews %}
-    <table class="table table-striped table-bordered">
-      <tr>
-        <td style="width: 50%;"><strong>{{ review.author }}</strong></td>
-        <td class="text-end">{{ review.date_added }}</td>
-      </tr>
-      <tr>
-        <td colspan="2"><p>{{ review.text }}</p>
-          <div class="rating">
-            {% for i in 1..5 %}
-              {% if review.rating < i %}
-                <span class="fa-stack"><i class="fa-regular fa-star fa-stack-1x"></i></span>
-              {% else %}
-                <span class="fa-stack"><i class="fa-solid fa-star fa-stack-1x"></i><i class="fa-regular fa-star fa-stack-1x"></i></span>
-              {% endif %}
-            {% endfor %}
-          </div></td>
-      </tr>
-    </table>
-  {% endfor %}
-  <div class="text-end">{{ pagination }}</div>
+  <div class="cb-review__heading">
+    <h2>Reviews</h2>
+    <span>{{ review_total }} verified</span>
+  </div>
+  <div class="cb-review__items">
+    {% for review in reviews %}
+      <article class="cb-review__item">
+        <header>
+          <strong>{{ review.author }}</strong>
+          <time>{{ review.date_added }}</time>
+        </header>
+        <div class="cb-review__stars" aria-label="Rating {{ review.rating }} of 5">
+          {% for i in 1..5 %}
+            {% if review.rating < i %}
+              <i class="fa-regular fa-star" aria-hidden="true"></i>
+            {% else %}
+              <i class="fa-solid fa-star" aria-hidden="true"></i>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <p>{{ review.text }}</p>
+      </article>
+    {% endfor %}
+  </div>
+  {% if pagination %}
+  <div class="cb-review__pager">{{ pagination }}</div>
+  {% endif %}
 {% else %}
-  <p class="text-center">{{ text_no_results }}</p>
+  <p class="cb-review__empty">{{ text_no_results }}</p>
 {% endif %}
