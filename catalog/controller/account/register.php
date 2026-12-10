@@ -418,7 +418,7 @@ class Register extends \Opencart\System\Engine\Controller {
 				if ($this->customer->login($email, $password)) {
 					$this->session->data['customer_token'] = oc_token(26);
 					$this->session->data['landing_passed'] = 1;
-					$json['redirect'] = $this->url->link('common/home', 'language=' . $language . '&customer_token=' . $this->session->data['customer_token'], true);
+					$json['redirect'] = $this->url->link('product/category', 'language=' . $language . '&path=100&customer_token=' . $this->session->data['customer_token'], true);
 				} else {
 					$json['error'] = 'That email is already registered. Sign in with your password.';
 					$json['login'] = $login_url;

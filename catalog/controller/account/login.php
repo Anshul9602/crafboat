@@ -23,7 +23,7 @@ class Login extends \Opencart\System\Engine\Controller {
 			$url_token = (string)($this->request->get['customer_token'] ?? '');
 
 			if ($url_token === '' || hash_equals((string)$this->session->data['customer_token'], $url_token)) {
-				$this->response->redirect($this->url->link('common/home', 'language=' . $this->config->get('config_language') . '&customer_token=' . $this->session->data['customer_token'], true));
+				$this->response->redirect($this->catalogRedirect(), true);
 			}
 		}
 
@@ -235,7 +235,7 @@ class Login extends \Opencart\System\Engine\Controller {
 			if ($redirect && str_starts_with($redirect, $this->config->get('config_url'))) {
 				$json['redirect'] = $redirect . (str_contains($redirect, 'customer_token=') ? '' : '&customer_token=' . $this->session->data['customer_token']);
 			} else {
-				$json['redirect'] = $this->url->link('common/home', 'language=' . $this->config->get('config_language') . '&customer_token=' . $this->session->data['customer_token'], true);
+				$json['redirect'] = $this->catalogRedirect();
 			}
 		}
 
@@ -307,7 +307,7 @@ class Login extends \Opencart\System\Engine\Controller {
 			$this->session->data['customer_token'] = oc_token(26);
 			$this->session->data['landing_passed'] = 1;
 
-			$this->response->redirect($this->url->link('common/home', 'language=' . $this->config->get('config_language') . '&customer_token=' . $this->session->data['customer_token'], true));
+			$this->response->redirect($this->catalogRedirect(), true);
 		} else {
 			$this->session->data['error'] = $this->language->get('error_login');
 
@@ -315,6 +315,15 @@ class Login extends \Opencart\System\Engine\Controller {
 
 			$this->response->redirect($this->url->link('account/login', 'language=' . $this->config->get('config_language'), true));
 		}
+	}
+
+	/**
+	 * Default post-login destination: wholesale category catalogue.
+	 */
+	private function catalogRedirect(): string {
+		$token = (string)($this->session->data['customer_token'] ?? '');
+
+		return $this->url->link('product/category', 'language=' . $this->config->get('config_language') . '&path=100' . ($token !== '' ? '&customer_token=' . $token : ''), true);
 	}
 
 	/**
