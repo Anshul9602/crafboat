@@ -1,6 +1,6 @@
 {{ header }}
 <div class="cb-preloader" id="cb-preloader" role="status" aria-live="polite" aria-label="Loading Craft Boat">
-  <img class="cb-preloader__logo" src="catalog/view/image/craftboat/preloader-logo.svg?v=load1" alt="Craft Boat" width="160" height="160">
+  <img class="cb-preloader__logo" src="catalog/view/image/craftboat-logo-blue.webp?v=logo1" alt="Craft Boat" width="160" height="160">
 </div>
 <script>document.body.classList.add('cb-preloading');</script>
 <section class="cb-intro" aria-label="Introduction">
@@ -26,7 +26,7 @@
 
 <section class="cb-about-band" aria-label="About Craft Boat">
   <div class="cb-about-band__inner">
-    <img class="cb-about-band__logo" src="catalog/view/image/craftboat/logo.svg?v=about1" alt="" width="64" height="40">
+    <img class="cb-about-band__logo" src="catalog/view/image/craftboat-logo-blue.webp?v=logo1" alt="" width="96" height="96">
     <img class="cb-about-band__mark" src="catalog/view/image/craftboat/hands-cupped.png?v=2" alt="Line drawing of two open hands" width="168" height="97">
     <div class="cb-about-band__copy">
       <div class="cb-about-band__lead">In a world of abundance and fast production, we aim to create a niche with pieces, slowly crafted by hand.</div>
@@ -43,18 +43,25 @@
   </div>
 </section>
 
-<section class="cb-shopcats" aria-labelledby="cat-h">
+<section class="cb-shopcats" aria-labelledby="cat-h" data-shopcats>
   <div class="cb-shopcats__head">
     <div class="cb-shopcats__hello">find what your shelves need ~</div>
     <h2 id="cat-h">Shop by Category</h2>
   </div>
-  <div class="cb-shopcats__grid">
-    {% for category in categories %}
-    <a class="cb-shopcat" href="{{ category.href }}">
-      <span class="cb-shopcat__media"><img src="{{ category.image }}" alt=""></span>
-      <span class="cb-shopcat__label"><span>{{ category.name }}</span><span class="cb-shopcat__arrow" aria-hidden="true">→</span></span>
-    </a>
-    {% endfor %}
+  <div class="cb-shopcats__viewport">
+    <div class="cb-shopcats__grid" data-shopcats-track>
+      {% for category in categories %}
+      <a class="cb-shopcat" href="{{ category.href }}">
+        <span class="cb-shopcat__media"><img src="{{ category.image }}" alt=""></span>
+        <span class="cb-shopcat__label"><span>{{ category.name }}</span><span class="cb-shopcat__arrow" aria-hidden="true">→</span></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="cb-shopcats__scroll" data-shopcats-scroll hidden>
+    <button type="button" class="cb-shopcats__btn" data-shopcats-prev aria-label="Previous categories">‹</button>
+    <div class="cb-shopcats__bar" aria-hidden="true"><span class="cb-shopcats__fill" data-shopcats-fill></span></div>
+    <button type="button" class="cb-shopcats__btn" data-shopcats-next aria-label="Next categories">›</button>
   </div>
   <div class="cb-shopcats__cta">
     {% if logged %}
@@ -138,7 +145,7 @@
     </div>
     <div class="cb-curated__grid">
       {% for story in curated_stories %}
-      <a class="cb-storytile" href="{{ story.href }}">
+      <a class="cb-storytile{% if story.folder %} cb-storytile--{{ story.folder }}{% endif %}" href="{{ story.href }}">
         <span class="cb-storytile__stage">
           <span class="cb-storytile__head"><span>{{ story.label }}</span><span>{{ story.title }}</span></span>
           {% for image in story.images %}
@@ -302,6 +309,56 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !modal.hidden) closeFilm();
   });
+})();
+</script>
+<script>
+(function () {
+  var root = document.querySelector('[data-shopcats]');
+  if (!root) return;
+  var viewport = root.querySelector('.cb-shopcats__viewport');
+  var track = root.querySelector('[data-shopcats-track]');
+  var scrollNav = root.querySelector('[data-shopcats-scroll]');
+  var fill = root.querySelector('[data-shopcats-fill]');
+  var prev = root.querySelector('[data-shopcats-prev]');
+  var next = root.querySelector('[data-shopcats-next]');
+  if (!viewport || !track || !scrollNav) return;
+
+  function stepSize() {
+    var card = track.querySelector('.cb-shopcat');
+    if (!card) return 160;
+    var styles = window.getComputedStyle(track);
+    var gap = parseFloat(styles.columnGap || styles.gap || '12') || 12;
+    return card.getBoundingClientRect().width + gap;
+  }
+
+  function maxScroll() {
+    return Math.max(0, track.scrollWidth - viewport.clientWidth);
+  }
+
+  function update() {
+    var max = maxScroll();
+    var left = viewport.scrollLeft;
+    var ratio = max > 0 ? left / max : 0;
+    if (fill) fill.style.width = Math.max(22, Math.min(100, ratio * 100 + 22)) + '%';
+    if (prev) prev.disabled = left <= 2;
+    if (next) next.disabled = left >= max - 2;
+    var show = max > 8 && window.matchMedia('(max-width: 700px)').matches;
+    scrollNav.hidden = !show;
+    root.classList.toggle('is-scrollable', show);
+  }
+
+  function scrollByDir(dir) {
+    viewport.scrollBy({ left: dir * stepSize(), behavior: 'smooth' });
+  }
+
+  if (prev) prev.addEventListener('click', function () { scrollByDir(-1); });
+  if (next) next.addEventListener('click', function () { scrollByDir(1); });
+  viewport.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  window.addEventListener('load', update);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+  requestAnimationFrame(update);
+  update();
 })();
 </script>
 {% if show_register_popup %}

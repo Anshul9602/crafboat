@@ -106,21 +106,56 @@ class Home extends \Opencart\System\Engine\Controller {
 	}
 
 	/**
+	 * Shop-by-category tiles from Catalog > Categories (parent Shop / 100).
+	 * Uses each category's admin image.
+	 *
 	 * @return array<int, array<string, string>>
 	 */
 	private function homeCategories(): array {
 		$language = $this->config->get('config_language');
-		$collection = fn(string $code): string => $this->url->link('product/collection', 'language=' . $language . '&collection=' . $code);
-		$tiles = [
-			['name' => 'Lamp Shades', 'image' => 'catalog/view/image/craftboat/shade.png', 'href' => $collection('lampshades-lighting-moss-green-story')],
-			['name' => 'Cushion Covers', 'image' => 'catalog/view/image/craftboat/cat-textiles.png', 'href' => $collection('home-decor-textiles-moss-green-story')],
-			['name' => 'Jewelry & Keepsake Boxes', 'image' => 'catalog/view/image/craftboat/pouch.png', 'href' => $collection('jewellery-pouch-a-small-object-with-a-lot-of-charm')],
-			['name' => 'Picture Frames', 'image' => 'catalog/view/image/craftboat/dept-home.png', 'href' => $collection('picture-frames')],
-			['name' => 'Decorative & Desk Trays', 'image' => 'catalog/view/image/craftboat/trays.png', 'href' => $collection('handcrafted-trays-catchalls-moss-green-story')],
-			['name' => 'Table Linens', 'image' => 'catalog/view/image/craftboat/cat-home.png', 'href' => $collection('home-decor-textiles-moss-green-story')],
-			['name' => 'Baskets & Bins', 'image' => 'catalog/view/image/craftboat/dept-storage.png', 'href' => $collection('desk-organization-moss-green-story')],
-			['name' => 'Tissue Box Covers', 'image' => 'catalog/view/image/craftboat/cat-paper.png', 'href' => $collection('picture-frames')]
-		];
+		$shop_id = 100;
+		$skip = [108, 109, 110, 111, 129]; // New Arrivals, Bestsellers, Ready to ship, Holiday 2026, Lab
+		$fallback = 'catalog/view/image/craftboat/dept-home.png';
+
+		$this->load->model('catalog/category');
+		$this->load->model('tool/image');
+
+		$tiles = [];
+
+		foreach ($this->model_catalog_category->getCategories($shop_id) as $category) {
+			$id = (int)$category['category_id'];
+
+			if (in_array($id, $skip, true)) {
+				continue;
+			}
+
+			$name = (string)$category['name'];
+
+			if (stripos($name, 'lab') !== false) {
+				continue;
+			}
+
+			$image = '';
+			$path = html_entity_decode((string)($category['image'] ?? ''), ENT_QUOTES, 'UTF-8');
+
+			if ($path !== '' && is_file(DIR_IMAGE . $path)) {
+				$image = (string)$this->model_tool_image->resize($path, 640, 640);
+			}
+
+			if ($image === '') {
+				$image = $fallback;
+			}
+
+			$tiles[] = [
+				'name'  => $name,
+				'image' => $image,
+				'href'  => $this->url->link('product/category', 'language=' . $language . '&path=' . $shop_id . '_' . $id)
+			];
+
+			if (count($tiles) >= 8) {
+				break;
+			}
+		}
 
 		return $tiles;
 	}
@@ -176,22 +211,25 @@ class Home extends \Opencart\System\Engine\Controller {
 		$language = $this->config->get('config_language');
 		$edits = [
 			[
-				'code'  => 'harbor-blue-new-lauch',
-				'label' => 'The current edit',
-				'title' => 'Harbour Blue',
-				'blurb' => 'Cool and calm, like a still morning by the sea.'
+				'code'   => 'harbor-blue-new-lauch',
+				'folder' => 'harbour-blue',
+				'label'  => 'The current edit',
+				'title'  => 'Harbour Blue',
+				'blurb'  => 'Cool and calm, like a still morning by the sea.'
 			],
 			[
-				'code'  => 'garnet-red-new-launch',
-				'label' => 'Edit № 02',
-				'title' => 'Garnet Red',
-				'blurb' => 'Warm and celebratory, made for gathering in.'
+				'code'   => 'garnet-red-new-launch',
+				'folder' => 'garnet-red',
+				'label'  => 'Edit № 02',
+				'title'  => 'Garnet Red',
+				'blurb'  => 'Warm and celebratory, made for gathering in.'
 			],
 			[
-				'code'  => 'celadon-green-new-lauch',
-				'label' => 'Edit № 03',
-				'title' => 'Celadon Green',
-				'blurb' => 'Fresh and quiet, like a garden just after the rain.'
+				'code'   => 'celadon-green-new-lauch',
+				'folder' => 'celadon-green',
+				'label'  => 'Edit № 03',
+				'title'  => 'Celadon Green',
+				'blurb'  => 'Fresh and quiet, like a garden just after the rain.'
 			]
 		];
 
@@ -200,17 +238,17 @@ class Home extends \Opencart\System\Engine\Controller {
 
 		foreach ($edits as $edit) {
 			$collection = $this->model_catalog_collection->getCollectionByCode($edit['code']);
-
-			if (!$collection) {
-				continue;
-			}
+			$href = $collection
+				? $this->url->link('product/collection', 'language=' . $language . '&collection=' . $edit['code'])
+				: $this->url->link('product/search', 'language=' . $language . '&search=' . rawurlencode($edit['title']));
 
 			$stories[] = [
 				'label'  => $edit['label'],
 				'title'  => $edit['title'],
+				'folder' => $edit['folder'],
 				'blurb'  => $edit['blurb'],
-				'images' => $this->curatedStoryImages((string)$collection['name']),
-				'href'   => $this->url->link('product/collection', 'language=' . $language . '&collection=' . $edit['code'])
+				'images' => $this->curatedStoryImages($edit['folder']),
+				'href'   => $href
 			];
 		}
 
@@ -218,51 +256,67 @@ class Home extends \Opencart\System\Engine\Controller {
 	}
 
 	/**
-	 * Build a 5-slot collage with varied forms (shade, tray, pouch, box, journal/cushion).
+	 * Build collage images from image/cache/mercury/{folder}/ (and nested same-name folder).
 	 *
 	 * @return array<int, string>
 	 */
-	private function curatedStoryImages(string $location): array {
-		$slots = [
-			'/(lamp|shade)/i',
-			'/(tray|basket)/i',
-			'/(pouch|pen pot)/i',
-			'/(tissue|keepsake|jewellery|jewelry|box)/i',
-			'/(journal|cushion|wrapping|frame)/i'
+	private function curatedStoryImages(string $folder): array {
+		$folder = preg_replace('/[^a-z0-9\-]+/i', '', str_replace(' ', '-', oc_strtolower($folder))) ?? '';
+		$picked = [];
+
+		if ($folder === '') {
+			return $picked;
+		}
+
+		$base = rtrim(DIR_IMAGE, '/\\') . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR . 'mercury' . DIRECTORY_SEPARATOR . $folder;
+		$candidates = [
+			$base,
+			$base . DIRECTORY_SEPARATOR . $folder
 		];
 
-		$query = $this->db->query("SELECT `p`.`image`, `pd`.`name` FROM `" . DB_PREFIX . "product` `p` LEFT JOIN `" . DB_PREFIX . "product_description` `pd` ON (`p`.`product_id` = `pd`.`product_id`) WHERE `p`.`status` = '1' AND `p`.`location` = '" . $this->db->escape($location) . "' AND `p`.`image` <> '' AND `pd`.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY `p`.`product_id` DESC LIMIT 60");
+		$files = [];
 
-		$picked = [];
-		$used = [];
+		foreach ($candidates as $dir) {
+			if (!is_dir($dir)) {
+				continue;
+			}
 
-		foreach ($slots as $pattern) {
-			foreach ($query->rows as $row) {
-				$key = (string)$row['image'];
-
-				if (isset($used[$key]) || !preg_match($pattern, (string)$row['name'])) {
+			foreach (scandir($dir) ?: [] as $name) {
+				if ($name === '.' || $name === '..') {
 					continue;
 				}
 
-				$picked[] = $this->mercuryCutout($key);
-				$used[$key] = true;
+				$path = $dir . DIRECTORY_SEPARATOR . $name;
+
+				if (!is_file($path)) {
+					continue;
+				}
+
+				$ext = oc_strtolower(pathinfo($name, PATHINFO_EXTENSION));
+
+				if (!in_array($ext, ['webp', 'png', 'jpg', 'jpeg', 'gif'], true)) {
+					continue;
+				}
+
+				$files[] = $path;
+			}
+
+			if ($files) {
 				break;
 			}
 		}
 
-		foreach ($query->rows as $row) {
-			if (count($picked) >= 5) {
+		natsort($files);
+		$files = array_values($files);
+		$root = rtrim(str_replace('\\', '/', DIR_IMAGE), '/');
+
+		foreach ($files as $path) {
+			if (count($picked) >= 6) {
 				break;
 			}
 
-			$key = (string)$row['image'];
-
-			if (isset($used[$key])) {
-				continue;
-			}
-
-			$picked[] = $this->mercuryCutout($key);
-			$used[$key] = true;
+			$rel = ltrim(str_replace('\\', '/', substr($path, strlen($root))), '/');
+			$picked[] = 'image/' . $rel;
 		}
 
 		return $picked;

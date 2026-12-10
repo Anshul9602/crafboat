@@ -940,7 +940,7 @@ body.faire-shell #content {
 
 .faire-form-bar {
     position: sticky;
-    top: 60px;
+    top: 0px;
     z-index: 40;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -4407,7 +4407,7 @@ body.faire-shell #content.faire-messages-page {
     }
 }
 
-/* —— Promotion detail —— */
+/* ï¿½ï¿½ Promotion detail ï¿½ï¿½ */
 .faire-promo-detail .faire-back {
     margin-bottom: 18px;
 }
@@ -4640,7 +4640,7 @@ body.faire-shell #content.faire-messages-page {
     }
 }
 
-/* —— Affiliate partnership —— */
+/* ï¿½ï¿½ Affiliate partnership ï¿½ï¿½ */
 .faire-affiliates__actions {
     flex-wrap: wrap;
     align-items: center;

@@ -22,7 +22,7 @@ class Faq extends \Opencart\System\Engine\Controller {
 			? $this->url->link('account/message', $lang . $token)
 			: $this->url->link('information/contact', $lang);
 		$data['custom'] = $this->url->link('common/home', $lang) . '#custom';
-		$data['studio_logo'] = 'catalog/view/image/craftboat/logo.svg?v=faq1';
+		$data['studio_logo'] = 'catalog/view/image/craftboat-logo-blue.webp?v=logo1';
 
 		$data['topics'] = [
 			['id' => 'getting-started', 'label' => 'Getting Started'],
