@@ -14,6 +14,12 @@ class Banner extends \Opencart\System\Engine\Model {
 		if (!$column->num_rows) {
 			$this->db->query("ALTER TABLE `" . DB_PREFIX . "banner_image` ADD COLUMN `video` VARCHAR(255) NOT NULL DEFAULT '' AFTER `mobile_image`");
 		}
+
+		$mobile_video = $this->db->query("SHOW COLUMNS FROM `" . DB_PREFIX . "banner_image` LIKE 'mobile_video'");
+
+		if (!$mobile_video->num_rows) {
+			$this->db->query("ALTER TABLE `" . DB_PREFIX . "banner_image` ADD COLUMN `mobile_video` VARCHAR(255) NOT NULL DEFAULT '' AFTER `video`");
+		}
 	}
 
 	/**
@@ -47,7 +53,7 @@ class Banner extends \Opencart\System\Engine\Model {
 	public function getPageBanners(string $name): array {
 		$this->ensureSchema();
 
-		$query = $this->db->query("SELECT `bi`.`title`, `bi`.`link`, `bi`.`image`, `bi`.`mobile_image`, `bi`.`video` FROM `" . DB_PREFIX . "banner` `b` LEFT JOIN `" . DB_PREFIX . "banner_image` `bi` ON (`b`.`banner_id` = `bi`.`banner_id`) WHERE `b`.`name` = '" . $this->db->escape($name) . "' AND `b`.`status` = '1' AND `bi`.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY `bi`.`sort_order` ASC, `bi`.`banner_image_id` ASC");
+		$query = $this->db->query("SELECT `bi`.`title`, `bi`.`link`, `bi`.`image`, `bi`.`mobile_image`, `bi`.`video`, `bi`.`mobile_video` FROM `" . DB_PREFIX . "banner` `b` LEFT JOIN `" . DB_PREFIX . "banner_image` `bi` ON (`b`.`banner_id` = `bi`.`banner_id`) WHERE `b`.`name` = '" . $this->db->escape($name) . "' AND `b`.`status` = '1' AND `bi`.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY `bi`.`sort_order` ASC, `bi`.`banner_image_id` ASC");
 
 		$banners = [];
 
@@ -70,7 +76,7 @@ class Banner extends \Opencart\System\Engine\Model {
 	public function getAllPageBanners(): array {
 		$this->ensureSchema();
 
-		$query = $this->db->query("SELECT `b`.`name`, `bi`.`title`, `bi`.`link`, `bi`.`image`, `bi`.`mobile_image`, `bi`.`video` FROM `" . DB_PREFIX . "banner` `b` LEFT JOIN `" . DB_PREFIX . "banner_image` `bi` ON (`b`.`banner_id` = `bi`.`banner_id`) WHERE `b`.`status` = '1' AND `bi`.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY CASE WHEN `b`.`name` = 'Homepage' THEN 0 ELSE 1 END, `b`.`name` ASC, `bi`.`sort_order` ASC, `bi`.`banner_image_id` ASC");
+		$query = $this->db->query("SELECT `b`.`name`, `bi`.`title`, `bi`.`link`, `bi`.`image`, `bi`.`mobile_image`, `bi`.`video`, `bi`.`mobile_video` FROM `" . DB_PREFIX . "banner` `b` LEFT JOIN `" . DB_PREFIX . "banner_image` `bi` ON (`b`.`banner_id` = `bi`.`banner_id`) WHERE `b`.`status` = '1' AND `bi`.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY CASE WHEN `b`.`name` = 'Homepage' THEN 0 ELSE 1 END, `b`.`name` ASC, `bi`.`sort_order` ASC, `bi`.`banner_image_id` ASC");
 
 		$banners = [];
 		$seen = [];
@@ -104,6 +110,7 @@ class Banner extends \Opencart\System\Engine\Model {
 	private function bannerImage(array $row): ?array {
 		$image = html_entity_decode((string)$row['image'], ENT_QUOTES, 'UTF-8');
 		$video = html_entity_decode((string)($row['video'] ?? ''), ENT_QUOTES, 'UTF-8');
+		$mobile_video = html_entity_decode((string)($row['mobile_video'] ?? ''), ENT_QUOTES, 'UTF-8');
 		$mobile = html_entity_decode((string)($row['mobile_image'] ?? ''), ENT_QUOTES, 'UTF-8');
 		$image_is_video = $image !== '' && (bool)preg_match('/\.(mp4|webm|mov)(\?.*)?$/i', $image);
 
@@ -113,11 +120,16 @@ class Banner extends \Opencart\System\Engine\Model {
 		}
 
 		$video_url = $this->mediaUrl($video);
+		$mobile_video_url = $this->mediaUrl($mobile_video);
 		$image_url = $this->mediaUrl($image);
 		$mobile_url = $this->mediaUrl($mobile);
 
 		if ($video_url === '') {
 			$video = '';
+		}
+
+		if ($mobile_video_url === '') {
+			$mobile_video = '';
 		}
 
 		if ($image_url === '') {
@@ -128,19 +140,20 @@ class Banner extends \Opencart\System\Engine\Model {
 			$mobile = '';
 		}
 
-		if ($image === '' && $video === '' && $mobile === '') {
+		if ($image === '' && $video === '' && $mobile === '' && $mobile_video === '') {
 			return null;
 		}
 
 		$poster_url = $image_url !== '' ? $image_url : $mobile_url;
 
 		return [
-			'title'  => (string)$row['title'],
-			'link'   => (string)$row['link'],
-			'image'  => $image_url !== '' ? $image_url : $mobile_url,
-			'mobile' => $mobile_url,
-			'video'  => $video_url,
-			'poster' => $poster_url
+			'title'        => (string)$row['title'],
+			'link'         => (string)$row['link'],
+			'image'        => $image_url !== '' ? $image_url : $mobile_url,
+			'mobile'       => $mobile_url,
+			'video'        => $video_url,
+			'mobile_video' => $mobile_video_url,
+			'poster'       => $poster_url
 		];
 	}
 

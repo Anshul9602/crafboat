@@ -137,6 +137,9 @@ class Product extends \Opencart\System\Engine\Controller {
 		$data['add'] = $this->url->link('catalog/product.form', 'user_token=' . $this->session->data['user_token'] . $url);
 		$data['copy'] = $this->url->link('catalog/product.copy', 'user_token=' . $this->session->data['user_token']);
 		$data['delete'] = $this->url->link('catalog/product.delete', 'user_token=' . $this->session->data['user_token']);
+		$data['bulk_update'] = $this->url->link('catalog/product.bulkUpdate', 'user_token=' . $this->session->data['user_token'], true);
+		$data['bulk_rows'] = $this->url->link('catalog/product.bulkRows', 'user_token=' . $this->session->data['user_token'], true);
+		$data['select_ids'] = $this->url->link('catalog/product.selectIds', 'user_token=' . $this->session->data['user_token'], true);
 
 		$data['list'] = $this->load->controller('catalog/product.getList');
 
@@ -1408,6 +1411,209 @@ class Product extends \Opencart\System\Engine\Controller {
 			}
 
 			$json['success'] = $this->language->get('text_success');
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
+	 * Return every product ID matching the current list filters (all pages).
+	 *
+	 * @return void
+	 */
+	public function selectIds(): void {
+		$this->load->language('catalog/product');
+
+		$json = [];
+
+		if (!$this->user->hasPermission('access', 'catalog/product')) {
+			$json['error'] = $this->language->get('error_permission');
+		}
+
+		if (!$json) {
+			$this->load->model('catalog/product');
+
+			$filter_data = [
+				'filter_name'            => (string)($this->request->get['filter_name'] ?? $this->request->post['filter_name'] ?? ''),
+				'filter_model'           => (string)($this->request->get['filter_model'] ?? $this->request->post['filter_model'] ?? ''),
+				'filter_category_id'     => $this->request->get['filter_category_id'] ?? $this->request->post['filter_category_id'] ?? '',
+				'filter_manufacturer_id' => $this->request->get['filter_manufacturer_id'] ?? $this->request->post['filter_manufacturer_id'] ?? '',
+				'filter_price_from'      => $this->request->get['filter_price_from'] ?? $this->request->post['filter_price_from'] ?? '',
+				'filter_price_to'        => $this->request->get['filter_price_to'] ?? $this->request->post['filter_price_to'] ?? '',
+				'filter_quantity_from'   => $this->request->get['filter_quantity_from'] ?? $this->request->post['filter_quantity_from'] ?? '',
+				'filter_quantity_to'     => $this->request->get['filter_quantity_to'] ?? $this->request->post['filter_quantity_to'] ?? '',
+				'filter_status'          => $this->request->get['filter_status'] ?? $this->request->post['filter_status'] ?? ''
+			];
+
+			$ids = $this->model_catalog_product->getProductIds($filter_data);
+
+			$json['ids'] = $ids;
+			$json['total'] = count($ids);
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
+	 * Load selected products for the bulk-edit table (paginated).
+	 *
+	 * @return void
+	 */
+	public function bulkRows(): void {
+		$this->load->language('catalog/product');
+
+		$json = [];
+
+		if (!$this->user->hasPermission('access', 'catalog/product')) {
+			$json['error'] = $this->language->get('error_permission');
+		}
+
+		$selected = [];
+
+		if (!empty($this->request->post['selected_json'])) {
+			$decoded = json_decode(html_entity_decode((string)$this->request->post['selected_json'], ENT_QUOTES, 'UTF-8'), true);
+
+			if (is_array($decoded)) {
+				$selected = $decoded;
+			}
+		} elseif (isset($this->request->post['selected'])) {
+			$selected = (array)$this->request->post['selected'];
+		}
+
+		$selected = array_values(array_unique(array_filter(array_map('intval', $selected))));
+
+		$page = max(1, (int)($this->request->post['page'] ?? 1));
+		$limit = max(1, min(50, (int)($this->request->post['limit'] ?? 10)));
+
+		if (!$selected) {
+			$json['error'] = $this->language->get('error_bulk_selected');
+		}
+
+		if (!$json) {
+			$this->load->model('catalog/product');
+			$this->load->model('tool/image');
+
+			$total = count($selected);
+			$pages = max(1, (int)ceil($total / $limit));
+
+			if ($page > $pages) {
+				$page = $pages;
+			}
+
+			$page_ids = array_slice($selected, ($page - 1) * $limit, $limit);
+			$products = [];
+
+			foreach ($page_ids as $product_id) {
+				$product = $this->model_catalog_product->getProduct($product_id);
+
+				if (!$product) {
+					continue;
+				}
+
+				$sku = '';
+
+				foreach ($this->model_catalog_product->getCodes($product_id) as $code) {
+					if (($code['code'] ?? '') === 'sku') {
+						$sku = (string)$code['value'];
+						break;
+					}
+				}
+
+				$image = '';
+
+				if (!empty($product['image']) && is_file(DIR_IMAGE . html_entity_decode((string)$product['image'], ENT_QUOTES, 'UTF-8'))) {
+					$image = $this->model_tool_image->resize(html_entity_decode((string)$product['image'], ENT_QUOTES, 'UTF-8'), 40, 40);
+				} else {
+					$image = $this->model_tool_image->resize('no_image.png', 40, 40);
+				}
+
+				$products[] = [
+					'product_id' => (int)$product['product_id'],
+					'image'      => $image,
+					'name'       => (string)$product['name'],
+					'model'      => (string)$product['model'],
+					'sku'        => $sku,
+					'price'      => (string)(float)$product['price'],
+					'quantity'   => (int)$product['quantity'],
+					'status'     => (int)$product['status'],
+					'location'   => (string)$product['location'],
+					'minimum'    => (int)$product['minimum'],
+					'sort_order' => (int)$product['sort_order']
+				];
+			}
+
+			$json['products'] = $products;
+			$json['total'] = $total;
+			$json['page'] = $page;
+			$json['limit'] = $limit;
+			$json['pages'] = $pages;
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
+	 * Save bulk-edit table rows.
+	 *
+	 * @return void
+	 */
+	public function bulkUpdate(): void {
+		$this->load->language('catalog/product');
+
+		$json = [];
+
+		if (!$this->user->hasPermission('modify', 'catalog/product')) {
+			$json['error'] = $this->language->get('error_permission');
+		}
+
+		$rows = isset($this->request->post['products']) && is_array($this->request->post['products'])
+			? $this->request->post['products']
+			: [];
+
+		if (!$rows) {
+			$json['error'] = $this->language->get('error_bulk_selected');
+		}
+
+		if (!$json) {
+			$this->load->model('catalog/product');
+
+			$count = 0;
+
+			foreach ($rows as $product_id => $row) {
+				$product_id = (int)$product_id;
+
+				if ($product_id < 1 || !is_array($row)) {
+					continue;
+				}
+
+				$name = trim((string)($row['name'] ?? ''));
+
+				if ($name === '') {
+					$json['error'] = $this->language->get('error_name');
+					break;
+				}
+
+				if ($this->model_catalog_product->bulkUpdateProductRow($product_id, [
+					'name'       => $name,
+					'model'      => (string)($row['model'] ?? ''),
+					'sku'        => (string)($row['sku'] ?? ''),
+					'price'      => $row['price'] ?? 0,
+					'quantity'   => $row['quantity'] ?? 0,
+					'status'     => $row['status'] ?? 0,
+					'location'   => (string)($row['location'] ?? ''),
+					'minimum'    => $row['minimum'] ?? 1,
+					'sort_order' => $row['sort_order'] ?? 0
+				])) {
+					$count++;
+				}
+			}
+
+			if (!isset($json['error'])) {
+				$json['success'] = sprintf($this->language->get('text_bulk_success'), $count);
+			}
 		}
 
 		$this->response->addHeader('Content-Type: application/json');

@@ -412,6 +412,58 @@ class Product extends \Opencart\System\Engine\Model {
 	 *
 	 * $this->model_catalog_product->copyProduct($product_id);
 	 */
+	/**
+	 * Update one product row from the bulk-edit table.
+	 *
+	 * @param array<string, mixed> $data
+	 */
+	public function bulkUpdateProductRow(int $product_id, array $data): bool {
+		$product = $this->model_catalog_product->getProduct($product_id);
+
+		if (!$product) {
+			return false;
+		}
+
+		$name = array_key_exists('name', $data) ? trim((string)$data['name']) : (string)$product['name'];
+		$model = array_key_exists('model', $data) ? trim((string)$data['model']) : (string)$product['model'];
+		$price = array_key_exists('price', $data) ? (float)$data['price'] : (float)$product['price'];
+		$quantity = array_key_exists('quantity', $data) ? (int)$data['quantity'] : (int)$product['quantity'];
+		$status = array_key_exists('status', $data) ? (int)$data['status'] : (int)$product['status'];
+		$location = array_key_exists('location', $data) ? trim((string)$data['location']) : (string)$product['location'];
+		$minimum = array_key_exists('minimum', $data) ? max(1, (int)$data['minimum']) : max(1, (int)$product['minimum']);
+		$sort_order = array_key_exists('sort_order', $data) ? (int)$data['sort_order'] : (int)$product['sort_order'];
+
+		$this->db->query("UPDATE `" . DB_PREFIX . "product` SET
+			`model` = '" . $this->db->escape($model) . "',
+			`price` = '" . (float)$price . "',
+			`quantity` = '" . (int)$quantity . "',
+			`status` = '" . (int)$status . "',
+			`location` = '" . $this->db->escape($location) . "',
+			`minimum` = '" . (int)$minimum . "',
+			`sort_order` = '" . (int)$sort_order . "',
+			`date_modified` = NOW()
+			WHERE `product_id` = '" . (int)$product_id . "'");
+
+		if ($name !== '') {
+			$this->db->query("UPDATE `" . DB_PREFIX . "product_description` SET `name` = '" . $this->db->escape($name) . "' WHERE `product_id` = '" . (int)$product_id . "' AND `language_id` = '" . (int)$this->config->get('config_language_id') . "'");
+		}
+
+		if (array_key_exists('sku', $data)) {
+			$sku = trim((string)$data['sku']);
+			$existing = $this->db->query("SELECT `product_code_id` FROM `" . DB_PREFIX . "product_code` WHERE `product_id` = '" . (int)$product_id . "' AND `code` = 'sku' LIMIT 1");
+
+			if ($existing->num_rows) {
+				$this->db->query("UPDATE `" . DB_PREFIX . "product_code` SET `value` = '" . $this->db->escape($sku) . "' WHERE `product_code_id` = '" . (int)$existing->row['product_code_id'] . "'");
+			} elseif ($sku !== '') {
+				$this->db->query("INSERT INTO `" . DB_PREFIX . "product_code` SET `product_id` = '" . (int)$product_id . "', `code` = 'sku', `value` = '" . $this->db->escape($sku) . "'");
+			}
+		}
+
+		$this->cache->delete('product');
+
+		return true;
+	}
+
 	public function copyProduct(int $product_id): int {
 		$new_product_id = 0;
 
@@ -1247,6 +1299,89 @@ class Product extends \Opencart\System\Engine\Model {
 		$query = $this->db->query($sql);
 
 		return (int)$query->row['total'];
+	}
+
+	/**
+	 * Get matching product IDs for the current admin filters (all pages).
+	 *
+	 * @param array<string, mixed> $data
+	 *
+	 * @return array<int, int>
+	 */
+	public function getProductIds(array $data = []): array {
+		$sql = "SELECT DISTINCT `p`.`product_id` FROM `" . DB_PREFIX . "product` `p` LEFT JOIN `" . DB_PREFIX . "product_description` `pd` ON (`p`.`product_id` = `pd`.`product_id`)";
+
+		if (!empty($data['filter_model'])) {
+			$sql .= " LEFT JOIN `" . DB_PREFIX . "product_code` `pc` ON (`p`.`product_id` = `pc`.`product_id`)";
+		}
+
+		$sql .= " WHERE `pd`.`language_id` = '" . (int)$this->config->get('config_language_id') . "'";
+
+		if (!empty($data['filter_master_id'])) {
+			$sql .= " AND `p`.`master_id` = '" . (int)$data['filter_master_id'] . "'";
+		}
+
+		if (!empty($data['filter_name'])) {
+			$implode = [];
+
+			$words = explode(' ', trim(preg_replace('/\s+/', ' ', $data['filter_name'])));
+			$words = array_filter($words);
+
+			foreach ($words as $word) {
+				$implode[] = "LCASE(`pd`.`name`) LIKE '%" . $this->db->escape(oc_strtolower($word)) . "%'";
+			}
+
+			if ($implode) {
+				if ($this->config->get('config_product_search_admin') == 'and') {
+					$sql .= " AND (" . implode(" AND ", $implode) . ")";
+				} else {
+					$sql .= " AND (" . implode(" OR ", $implode) . ")";
+				}
+			}
+		}
+
+		if (!empty($data['filter_model'])) {
+			$sql .= " AND (LCASE(`p`.`model`) LIKE '" . $this->db->escape(oc_strtolower($data['filter_model']) . '%') . "' OR LCASE(`pc`.`value`) LIKE '" . $this->db->escape(oc_strtolower($data['filter_model']) . '%') . "')";
+		}
+
+		if (isset($data['filter_category_id']) && $data['filter_category_id'] !== '') {
+			$sql .= " AND `p`.`product_id` IN (SELECT `p2c`.`product_id` FROM `" . DB_PREFIX . "product_to_category` `p2c` WHERE `p2c`.`category_id` = '" . (int)$data['filter_category_id'] . "')";
+		}
+
+		if (isset($data['filter_manufacturer_id']) && $data['filter_manufacturer_id'] !== '') {
+			$sql .= " AND `p`.`manufacturer_id` = '" . (int)$data['filter_manufacturer_id'] . "'";
+		}
+
+		if (isset($data['filter_price_from']) && $data['filter_price_from'] !== '') {
+			$sql .= " AND `p`.`price` >= '" . (float)$data['filter_price_from'] . "'";
+		}
+
+		if (isset($data['filter_price_to']) && $data['filter_price_to'] !== '') {
+			$sql .= " AND `p`.`price` <= '" . (float)$data['filter_price_to'] . "'";
+		}
+
+		if (isset($data['filter_quantity_from']) && $data['filter_quantity_from'] !== '') {
+			$sql .= " AND `p`.`quantity` >= '" . (int)$data['filter_quantity_from'] . "'";
+		}
+
+		if (isset($data['filter_quantity_to']) && $data['filter_quantity_to'] !== '') {
+			$sql .= " AND `p`.`quantity` <= '" . (int)$data['filter_quantity_to'] . "'";
+		}
+
+		if (isset($data['filter_status']) && $data['filter_status'] !== '') {
+			$sql .= " AND `p`.`status` = '" . (int)$data['filter_status'] . "'";
+		}
+
+		$sql .= " ORDER BY `p`.`product_id` ASC";
+
+		$query = $this->db->query($sql);
+		$ids = [];
+
+		foreach ($query->rows as $row) {
+			$ids[] = (int)$row['product_id'];
+		}
+
+		return $ids;
 	}
 
 	/**

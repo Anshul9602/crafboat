@@ -2705,6 +2705,24 @@ body.cb-acct #content>#wishlist {
     border: 0;
 }
 
+.cb-intro__video--desktop {
+    display: block;
+}
+
+.cb-intro__video--mobile {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .cb-intro__video--desktop {
+        display: none;
+    }
+
+    .cb-intro__video--mobile {
+        display: block;
+    }
+}
+
 .cb-intro__copy {
     position: absolute;
     left: 0;
@@ -3417,7 +3435,7 @@ body.cb .cb-curated__intro h2 {
 .cb-making__strip {
     position: relative;
     width: 100%;
-    height: 400px;
+    height: 100vh;
     overflow: hidden;
     background: #2F3133;
 }
@@ -15909,7 +15927,7 @@ body.cb-acct:has(.cb-buyer) .container {
 
 /* �� FAQ (07_FAQ) �� */
 .cb-faq {
-  max-width: 1240px;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 48px 40px 80px;
   display: flex;
@@ -15976,13 +15994,18 @@ body.cb .cb-faq__aside h1 {
 }
 
 body.cb .cb-faq__topics a {
-  color: #2F3133;
+  color: #6B6358;
   text-decoration: none;
   padding: 4px 0;
 }
 
 body.cb .cb-faq__topics a:hover {
-  color: #123942;
+  color: #2F3133;
+}
+
+body.cb .cb-faq__topics a.is-on {
+  color: #2F3133;
+  font-weight: 600;
 }
 
 .cb-faq__studio {
@@ -16069,7 +16092,7 @@ body.cb .cb-faq__section h2 {
 }
 
 .cb-faq__item[open] summary::after {
-  content: "�";
+  content: "–";
 }
 
 .cb-faq__item p {

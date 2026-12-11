@@ -6,41 +6,273 @@
         <h1 class="faire-page__title">{{ heading_title }}</h1>
         <p class="faire-page__intro">{{ text_intro }}</p>
       </div>
-      <a href="{{ inventory }}" class="faire-btn">{{ text_open }}</a>
+      <div class="faire-actions">
+        <a href="{{ inventory }}" class="faire-btn faire-btn--ghost">{{ text_open }}</a>
+        <button type="submit" form="form-price" class="faire-btn" id="button-price-save">{{ text_save }}</button>
+      </div>
     </div>
 
-    <div class="faire-table-wrap">
-      <table class="faire-table">
-        <thead>
-          <tr>
-            <th>{{ column_name }}</th>
-            <th>{{ column_ws }}</th>
-            <th>{{ column_msrp }}</th>
-            <th>{{ column_margin }}</th>
-            <th class="text-end">{{ column_action }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in rows %}
-          <tr>
-            <td>
-              <div class="faire-name">
-                <strong>{{ row.name }}</strong>
-                <span>{{ row.model }}</span>
-              </div>
-            </td>
-            <td>{{ row.price }}</td>
-            <td>{{ row.msrp }}</td>
-            <td>{{ row.margin }}</td>
-            <td class="text-end"><a href="{{ row.edit }}" class="faire-link">Edit</a></td>
-          </tr>
-          {% else %}
-          <tr><td colspan="5" class="faire-empty">{{ text_no_results }}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div class="faire-toolbar">
+      <div class="faire-toolbar__left">
+        <span class="faire-toolbar__hint" id="price-selection-hint">{{ text_select_hint }}</span>
+      </div>
+      <div class="faire-toolbar__right">
+        <button type="button" class="faire-tool" id="button-price-select-all">{{ text_select_all }}</button>
+      </div>
     </div>
+
+    <form id="form-price">
+      <div class="faire-table-wrap">
+        <table class="faire-table faire-price-table">
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox" id="input-price-select-all" class="form-check-input faire-check" title="{{ text_select_all }}" aria-label="{{ text_select_all }}"/></th>
+              <th>{{ column_name }}</th>
+              <th style="width:140px">{{ column_ws }}</th>
+              <th style="width:140px">{{ column_msrp }}</th>
+              <th style="width:100px">{{ column_margin }}</th>
+              <th class="text-end" style="width:80px">{{ column_action }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr data-product-id="{{ row.product_id }}">
+              <td><input type="checkbox" name="selected[]" value="{{ row.product_id }}" class="form-check-input faire-check js-price-select"/></td>
+              <td>
+                <div class="faire-name">
+                  <strong>{{ row.name }}</strong>
+                  <span>{{ row.model }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="faire-price-input">
+                  <span>$</span>
+                  <input type="text" class="form-control form-control-sm js-ws-price" name="price[{{ row.product_id }}]" value="{{ row.price }}" inputmode="decimal" autocomplete="off"/>
+                </div>
+              </td>
+              <td>
+                <div class="faire-price-input">
+                  <span>$</span>
+                  <input type="text" class="form-control form-control-sm js-msrp-price" value="{{ row.msrp }}" inputmode="decimal" autocomplete="off"/>
+                </div>
+              </td>
+              <td><span class="js-margin">{{ row.margin }}%</span></td>
+              <td class="text-end"><a href="{{ row.edit }}" class="faire-link">Edit</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="faire-empty">{{ text_no_results }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </form>
     {% if pagination %}<div class="faire-pager">{{ pagination }}</div>{% endif %}
   </div>
 </div>
+<script type="text/javascript"><!--
+function updateMargin($row) {
+    var price = parseFloat($row.find('.js-ws-price').val()) || 0;
+    var msrp = parseFloat($row.find('.js-msrp-price').val()) || 0;
+    var margin = msrp > 0 ? Math.round(((msrp - price) / msrp) * 100) : 0;
+    $row.find('.js-margin').text(margin + '%');
+}
+
+var priceSelection = {
+    mode: 'page',
+    ids: []
+};
+
+var priceSelectionKey = 'craftboat_price_selection';
+
+function loadPriceSelectionState() {
+    try {
+        var raw = sessionStorage.getItem(priceSelectionKey);
+        if (!raw) return;
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.mode === 'all' && Array.isArray(parsed.ids)) {
+            priceSelection.mode = 'all';
+            priceSelection.ids = parsed.ids.map(String);
+        }
+    } catch (e) {}
+}
+
+function savePriceSelectionState() {
+    try {
+        if (priceSelection.mode === 'all') {
+            sessionStorage.setItem(priceSelectionKey, JSON.stringify(priceSelection));
+        } else {
+            sessionStorage.removeItem(priceSelectionKey);
+        }
+    } catch (e) {}
+}
+
+function applyPriceSelectionToPage() {
+    var selectedMap = {};
+
+    priceSelection.ids.forEach(function(id) {
+        selectedMap[String(id)] = true;
+    });
+
+    $('#form-price input[name="selected[]"]').each(function() {
+        $(this).prop('checked', !!selectedMap[String($(this).val())]);
+    });
+}
+
+function selectedPriceIds() {
+    if (priceSelection.mode === 'all') {
+        return priceSelection.ids.slice();
+    }
+
+    return $('#form-price input[name="selected[]"]:checked').map(function() {
+        return $(this).val();
+    }).get();
+}
+
+function syncPriceSelectionUi() {
+    var $rows = $('#form-price input[name="selected[]"]');
+    var pageChecked = $rows.filter(':checked').length;
+    var selectedCount = selectedPriceIds().length;
+    var allPageChecked = $rows.length > 0 && pageChecked === $rows.length;
+
+    if (priceSelection.mode === 'all') {
+        $('#input-price-select-all').prop('checked', true).prop('indeterminate', false);
+        $('#button-price-select-all').text('{{ text_clear_selection|escape('js') }}');
+        $('#price-selection-hint').text(selectedCount + ' selected across all pages');
+        return;
+    }
+
+    $('#input-price-select-all').prop('checked', allPageChecked).prop('indeterminate', pageChecked > 0 && !allPageChecked);
+    $('#button-price-select-all').text('{{ text_select_all|escape('js') }}');
+    $('#price-selection-hint').text(selectedCount ? (selectedCount + ' selected on this page') : '{{ text_select_hint|escape('js') }}');
+}
+
+$('#input-price-select-all').on('change', function() {
+    priceSelection.mode = 'page';
+    priceSelection.ids = [];
+    savePriceSelectionState();
+    $('#form-price input[name="selected[]"]').prop('checked', $(this).prop('checked'));
+    syncPriceSelectionUi();
+});
+
+$('#form-price').on('change', 'input[name="selected[]"]', function() {
+    if (priceSelection.mode === 'all') {
+        priceSelection.mode = 'page';
+        priceSelection.ids = [];
+        savePriceSelectionState();
+    }
+
+    syncPriceSelectionUi();
+});
+
+$('#button-price-select-all').on('click', function() {
+    if (priceSelection.mode === 'all') {
+        priceSelection.mode = 'page';
+        priceSelection.ids = [];
+        savePriceSelectionState();
+        $('#form-price input[name="selected[]"]').prop('checked', false);
+        syncPriceSelectionUi();
+        return;
+    }
+
+    var $btn = $(this).prop('disabled', true).text('Selecting...');
+
+    $.ajax({
+        url: '{{ select_ids }}',
+        type: 'get',
+        dataType: 'json',
+        success: function(json) {
+            if (json['error']) {
+                alert(json['error']);
+                return;
+            }
+
+            priceSelection.mode = 'all';
+            priceSelection.ids = (json['ids'] || []).map(String);
+            savePriceSelectionState();
+            applyPriceSelectionToPage();
+            syncPriceSelectionUi();
+        },
+        error: function() {
+            alert('Could not select all products. Please try again.');
+        },
+        complete: function() {
+            $btn.prop('disabled', false);
+            if (priceSelection.mode !== 'all') {
+                $btn.text('{{ text_select_all|escape('js') }}');
+            }
+        }
+    });
+});
+
+loadPriceSelectionState();
+if (priceSelection.mode === 'all') {
+    applyPriceSelectionToPage();
+}
+
+$('#form-price').on('input', '.js-ws-price', function() {
+    var $row = $(this).closest('tr');
+    var price = parseFloat($(this).val());
+    if (!isNaN(price) && !$row.data('msrp-locked')) {
+        $row.find('.js-msrp-price').val((price * 2).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1'));
+    }
+    updateMargin($row);
+});
+
+$('#form-price').on('input', '.js-msrp-price', function() {
+    var $row = $(this).closest('tr');
+    $row.data('msrp-locked', true);
+    updateMargin($row);
+});
+
+$('#form-price').on('submit', function(e) {
+    e.preventDefault();
+
+    var selected = selectedPriceIds();
+    var data = {};
+
+    if (!selected.length) {
+        alert('{{ error_select|escape('js') }}');
+        return;
+    }
+
+    selected.forEach(function(id) {
+        var $input = $('#form-price input[name="price[' + id + ']"]');
+        if ($input.length) {
+            data['price[' + id + ']'] = $input.val();
+        }
+    });
+
+    var $btn = $('#button-price-save').prop('disabled', true);
+
+    $.ajax({
+        url: '{{ save }}',
+        type: 'post',
+        data: data,
+        dataType: 'json',
+        success: function(json) {
+            if (json['error']) {
+                alert(json['error']);
+                return;
+            }
+            if (json['success']) {
+                alert(json['success']);
+            }
+        },
+        error: function(xhr, status, error) {
+            var message = 'Could not save prices. Please refresh and try again.';
+            if (xhr.responseJSON && xhr.responseJSON.error) {
+                message = xhr.responseJSON.error;
+            } else if (error) {
+                message = error;
+            }
+            alert(message);
+        },
+        complete: function() {
+            $btn.prop('disabled', false);
+        }
+    });
+});
+
+syncPriceSelectionUi();
+//--></script>
 {{ footer }}

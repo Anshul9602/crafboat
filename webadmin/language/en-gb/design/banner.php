@@ -21,7 +21,8 @@ $_['entry_link']       = 'Link';
 $_['entry_image']        = 'Image';
 $_['entry_image_desktop'] = 'Desktop / poster';
 $_['entry_image_mobile'] = 'Mobile';
-$_['entry_video']      = 'Video';
+$_['entry_video']      = 'Desktop video';
+$_['entry_video_mobile'] = 'Mobile video';
 $_['entry_status']     = 'Status';
 $_['entry_sort_order'] = 'Sort Order';
 

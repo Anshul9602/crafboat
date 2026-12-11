@@ -1,9 +1,112 @@
 @import url("https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Inter:wght@400;500;600&display=swap");
 
+:root {
+    --bs-primary: #1a1a1a;
+    --bs-primary-rgb: 26, 26, 26;
+    --bs-link-color: #1a1a1a;
+    --bs-link-hover-color: #111111;
+    --bs-link-color-rgb: 26, 26, 26;
+    --bs-link-hover-color-rgb: 17, 17, 17;
+    --bs-info: #4a4741;
+    --bs-info-rgb: 74, 71, 65;
+}
+
 body {
     font-family: Inter, "Open Sans", Arial, sans-serif;
     color: #1a1a1a;
     background: #f7f6f3;
+}
+
+a {
+    color: #1a1a1a;
+}
+
+a:hover {
+    color: #111;
+}
+
+.text-primary,
+.link-primary,
+a.text-primary {
+    color: #1a1a1a !important;
+}
+
+.btn-primary,
+.btn-primary:focus,
+.btn-primary:active,
+.btn-primary.active,
+.btn-check:checked + .btn-primary,
+.show > .btn-primary.dropdown-toggle {
+    background: #1a1a1a !important;
+    border-color: #1a1a1a !important;
+    color: #fff !important;
+    box-shadow: none !important;
+}
+
+.btn-primary:hover {
+    background: #333 !important;
+    border-color: #333 !important;
+    color: #fff !important;
+}
+
+.btn-outline-primary {
+    color: #1a1a1a !important;
+    border-color: #d9d5cd !important;
+    background: #fff !important;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:active {
+    color: #fff !important;
+    background: #1a1a1a !important;
+    border-color: #1a1a1a !important;
+}
+
+.btn-info,
+.btn-info:hover,
+.btn-info:focus,
+.btn-info:active {
+    background: #4a4741 !important;
+    border-color: #4a4741 !important;
+    color: #fff !important;
+}
+
+.form-check-input:checked {
+    background-color: #1a1a1a !important;
+    border-color: #1a1a1a !important;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: #c9c4ba !important;
+    box-shadow: 0 0 0 0.2rem rgba(26, 26, 26, 0.08) !important;
+}
+
+.nav-pills .nav-link.active,
+.nav-tabs .nav-link.active {
+    color: #1a1a1a !important;
+}
+
+.page-link {
+    color: #1a1a1a !important;
+}
+
+.page-item.active .page-link {
+    background: #1a1a1a !important;
+    border-color: #1a1a1a !important;
+    color: #fff !important;
+}
+
+.badge.bg-primary,
+.bg-primary {
+    background-color: #1a1a1a !important;
+}
+
+.list-group-item.active {
+    background-color: #1a1a1a !important;
+    border-color: #1a1a1a !important;
 }
 
 #container {
@@ -556,6 +659,65 @@ body.faire-shell #content {
     color: #8a867e;
 }
 
+.faire-bulk-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 900px) {
+    .faire-bulk-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.faire-upload {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px dashed #d9d5cd;
+    border-radius: 12px;
+    background: #fff;
+    padding: 18px 16px;
+    cursor: pointer;
+}
+
+.faire-upload input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+}
+
+.faire-upload__title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+.faire-upload__name {
+    font-size: 13px;
+}
+
+.faire-bulk-result {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.faire-bulk-result.is-success {
+    background: #eef7f0;
+    color: #1f6b3a;
+}
+
+.faire-bulk-result.is-error {
+    background: #fbebe9;
+    color: #b42318;
+}
+
 .faire-panel {
     border: 1px solid #ebe8e2;
     border-radius: 12px;
@@ -840,15 +1002,51 @@ body.faire-shell #content {
     border-bottom-width: 1px;
 }
 
-#content .table thead th {
+#content .table thead th,
+#content .table thead th a,
+#content .faire-table thead th,
+#content .faire-table thead th a {
     padding: 16px 12px;
     border-bottom: 1px solid #ebe8e2;
     border-top: 0;
     background: transparent;
-    color: #6b6760;
+    color: #6b6760 !important;
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
+    text-decoration: none;
+}
+
+#content .table thead th a:hover,
+#content .faire-table thead th a:hover {
+    color: #1a1a1a !important;
+}
+
+#content .table a:not(.btn),
+#content .faire-table a:not(.btn),
+#content .card-body a:not(.btn):not(.page-link) {
+    color: #1a1a1a;
+}
+
+#content .table a:not(.btn):hover,
+#content .faire-table a:not(.btn):hover,
+#content .card-body a:not(.btn):not(.page-link):hover {
+    color: #111;
+}
+
+#content .page-header .btn-primary,
+#content .float-end .btn-primary,
+#content .card .btn-primary {
+    background: #1a1a1a !important;
+    border-color: #1a1a1a !important;
+    color: #fff !important;
+}
+
+#content .page-header .btn-primary:hover,
+#content .float-end .btn-primary:hover,
+#content .card .btn-primary:hover {
+    background: #333 !important;
+    border-color: #333 !important;
 }
 
 #content .table tbody td {
@@ -1397,6 +1595,142 @@ body.faire-shell #content {
     height: 40px;
 }
 
+.faire-banner-media-cell {
+    min-width: 620px;
+}
+
+.faire-banner-media {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+}
+
+.faire-banner-media__card {
+    flex: 0 0 140px;
+    width: 140px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.faire-banner-media__card img {
+    display: block;
+    width: 100%;
+    height: 84px;
+    object-fit: cover;
+    background: #f3f1ec;
+}
+
+.faire-banner-media__actions {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+}
+
+.faire-banner-media__actions .btn {
+    flex: 1 1 50%;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1;
+    padding: 7px 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.faire-collection-table td {
+    vertical-align: middle;
+}
+
+.faire-collection-table .form-control,
+.faire-collection-table .form-select {
+    min-width: 88px;
+}
+
+.faire-collection-table td:nth-child(3) .form-control {
+    min-width: 200px;
+}
+
+.faire-price-table .faire-price-input {
+    max-width: 130px;
+}
+
+.faire-price-table .js-margin {
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+.faire-bulk-modal {
+    --bs-modal-width: min(1180px, calc(100vw - 24px));
+}
+
+.faire-bulk-modal__body {
+    padding-top: 12px;
+    max-height: min(70vh, 720px);
+    overflow: auto;
+}
+
+.faire-bulk-modal__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.faire-bulk-modal__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.faire-bulk-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.faire-bulk-pager__label {
+    color: #6b6760;
+    font-size: 13px;
+    min-width: 110px;
+    text-align: center;
+}
+
+.faire-bulk-loading {
+    padding: 28px 8px;
+    text-align: center;
+    color: #6b6760;
+}
+
+.faire-bulk-table-wrap {
+    overflow: auto;
+}
+
+.faire-bulk-table {
+    min-width: 980px;
+}
+
+.faire-bulk-table th {
+    white-space: nowrap;
+}
+
+.faire-bulk-table td {
+    vertical-align: middle;
+}
+
+.faire-bulk-table .form-control,
+.faire-bulk-table .form-select {
+    min-width: 88px;
+}
+
+.faire-bulk-table td:nth-child(2) .form-control {
+    min-width: 220px;
+}
+
 .faire-bulkbar {
     display: flex;
     align-items: center;
@@ -1820,6 +2154,105 @@ body.faire-shell #content {
 
 .faire-home-tip {
     padding-bottom: 24px;
+}
+
+.faire-home-analytics {
+    padding-bottom: 20px;
+}
+
+.faire-home-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+    margin-bottom: 8px;
+}
+
+.faire-home-metric {
+    border: 1px solid #ebe8e2;
+    border-radius: 10px;
+    background: #fcfcfb;
+    padding: 16px;
+    min-width: 0;
+}
+
+.faire-home-metric__label {
+    display: block;
+    color: #8a867e;
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 8px;
+}
+
+.faire-home-metric__value {
+    display: block;
+    color: #111;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin-bottom: 6px;
+}
+
+.faire-home-metric__meta {
+    display: block;
+    color: #6b6760;
+    font-size: 12px;
+}
+
+.faire-home-report {
+    padding-bottom: 22px;
+}
+
+.faire-home-charts {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.faire-home-chart {
+    border: 1px solid #ebe8e2;
+    border-radius: 10px;
+    background: #fcfcfb;
+    padding: 16px;
+    min-width: 0;
+}
+
+.faire-home-chart--wide {
+    grid-column: 1 / -1;
+}
+
+.faire-home-chart h3 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #111;
+}
+
+.faire-home-chart__canvas {
+    position: relative;
+    height: 220px;
+}
+
+.faire-home-chart__canvas--donut {
+    height: 260px;
+}
+
+@media (max-width: 1100px) {
+    .faire-home-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .faire-home-charts {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .faire-home-metrics {
+        grid-template-columns: 1fr;
+    }
 }
 
 .faire-home-tip__title {

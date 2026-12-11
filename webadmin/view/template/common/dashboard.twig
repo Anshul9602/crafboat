@@ -17,6 +17,68 @@
       </div>
     </section>
 
+    <section class="faire-home-card faire-home-analytics">
+      <div class="faire-home-card__head">
+        <div>
+          <h2>{{ analytics_title }}</h2>
+          <p>{{ analytics_sub }}</p>
+        </div>
+        <a href="{{ reports_href }}" class="faire-link">{{ text_view_all }}</a>
+      </div>
+      <div class="faire-home-metrics">
+        <article class="faire-home-metric">
+          <span class="faire-home-metric__label">{{ text_metric_today }}</span>
+          <strong class="faire-home-metric__value">{{ analytics.today }}</strong>
+          <span class="faire-home-metric__meta">{{ analytics.today_orders }} orders</span>
+        </article>
+        <article class="faire-home-metric">
+          <span class="faire-home-metric__label">{{ text_metric_week }}</span>
+          <strong class="faire-home-metric__value">{{ analytics.week }}</strong>
+          <span class="faire-home-metric__meta">{{ analytics.week_orders }} orders</span>
+        </article>
+        <article class="faire-home-metric">
+          <span class="faire-home-metric__label">{{ text_metric_month }}</span>
+          <strong class="faire-home-metric__value">{{ analytics.month }}</strong>
+          <span class="faire-home-metric__meta">{{ analytics.month_orders }} orders</span>
+        </article>
+        <article class="faire-home-metric">
+          <span class="faire-home-metric__label">{{ text_metric_orders }}</span>
+          <strong class="faire-home-metric__value">{{ analytics.orders_30 }}</strong>
+          <span class="faire-home-metric__meta">{{ text_metric_aov }} · {{ analytics.aov }}</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="faire-home-card faire-home-report">
+      <div class="faire-home-card__head">
+        <div>
+          <h2>{{ report_title }}</h2>
+          <p>{{ report_sub }}</p>
+        </div>
+        <a href="{{ reports_href }}" class="faire-link">{{ text_view_all }}</a>
+      </div>
+      <div class="faire-home-charts">
+        <div class="faire-home-chart faire-home-chart--wide">
+          <h3>{{ text_chart_daily }}</h3>
+          <div class="faire-home-chart__canvas">
+            <canvas id="faire-chart-daily" height="120"></canvas>
+          </div>
+        </div>
+        <div class="faire-home-chart">
+          <h3>{{ text_chart_monthly }}</h3>
+          <div class="faire-home-chart__canvas">
+            <canvas id="faire-chart-monthly" height="160"></canvas>
+          </div>
+        </div>
+        <div class="faire-home-chart">
+          <h3>{{ text_chart_status }}</h3>
+          <div class="faire-home-chart__canvas faire-home-chart__canvas--donut">
+            <canvas id="faire-chart-status" height="160"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="faire-home-card">
       <div class="faire-home-card__head">
         <div>
@@ -85,6 +147,7 @@
   </div>
   {{ security }}
 </div>
+<script src="view/javascript/chart.umd.min.js"></script>
 <script type="text/javascript"><!--
 document.querySelectorAll('[data-dismiss-row]').forEach(function (btn) {
   btn.addEventListener('click', function () {
@@ -94,6 +157,112 @@ document.querySelectorAll('[data-dismiss-row]').forEach(function (btn) {
     }
   });
 });
+
+(function () {
+  if (typeof Chart === 'undefined') {
+    return;
+  }
+
+  var charts = {{ charts|json_encode|raw }};
+  var ink = '#1a1a1a';
+  var muted = '#8a867e';
+  var grid = '#efece6';
+  var accent = '#c47a2c';
+  var palette = ['#1a1a1a', '#c47a2c', '#6b6760', '#8a5a2b', '#4a4741', '#b08968', '#3d3d3d', '#d4a574'];
+
+  Chart.defaults.font.family = 'inherit';
+  Chart.defaults.color = muted;
+  Chart.defaults.plugins.legend.labels.boxWidth = 12;
+  Chart.defaults.plugins.legend.labels.boxHeight = 12;
+
+  var dailyEl = document.getElementById('faire-chart-daily');
+  if (dailyEl) {
+    new Chart(dailyEl, {
+      type: 'line',
+      data: {
+        labels: charts.daily.labels,
+        datasets: [{
+          label: 'Sales',
+          data: charts.daily.sales,
+          borderColor: ink,
+          backgroundColor: 'rgba(26, 26, 26, 0.08)',
+          borderWidth: 2,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.35,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+          y: { beginAtZero: true, grid: { color: grid }, border: { display: false }, ticks: { maxTicksLimit: 5 } }
+        }
+      }
+    });
+  }
+
+  var monthlyEl = document.getElementById('faire-chart-monthly');
+  if (monthlyEl) {
+    new Chart(monthlyEl, {
+      type: 'bar',
+      data: {
+        labels: charts.monthly.labels,
+        datasets: [{
+          label: 'Sales',
+          data: charts.monthly.sales,
+          backgroundColor: accent,
+          borderRadius: 4,
+          maxBarThickness: 28
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { maxRotation: 0, maxTicksLimit: 6 } },
+          y: { beginAtZero: true, grid: { color: grid }, border: { display: false }, ticks: { maxTicksLimit: 5 } }
+        }
+      }
+    });
+  }
+
+  var statusEl = document.getElementById('faire-chart-status');
+  if (statusEl) {
+    var statusLabels = charts.status.labels.length ? charts.status.labels : ['No orders'];
+    var statusValues = charts.status.values.length ? charts.status.values : [1];
+    var statusColors = charts.status.values.length ? palette.slice(0, statusValues.length) : ['#e7e3db'];
+
+    new Chart(statusEl, {
+      type: 'doughnut',
+      data: {
+        labels: statusLabels,
+        datasets: [{
+          data: statusValues,
+          backgroundColor: statusColors,
+          borderWidth: 0,
+          hoverOffset: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '62%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { padding: 14, usePointStyle: true, pointStyle: 'circle' }
+          }
+        }
+      }
+    });
+  }
+})();
 //--></script>
 {% if developer_status %}
 <script type="text/javascript"><!--

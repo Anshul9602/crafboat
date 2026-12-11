@@ -54,6 +54,24 @@ class Dashboard extends \Opencart\System\Engine\Controller {
 		$data['orders_href'] = $this->url->link('sale/order', $token);
 		$data['open_orders'] = $orders['rows'];
 
+		$analytics = $this->getSalesAnalytics();
+		$data['analytics_title'] = $this->language->get('text_analytics_title');
+		$data['analytics_sub'] = $this->language->get('text_analytics_sub');
+		$data['report_title'] = $this->language->get('text_report_title');
+		$data['report_sub'] = $this->language->get('text_report_sub');
+		$data['text_chart_daily'] = $this->language->get('text_chart_daily');
+		$data['text_chart_monthly'] = $this->language->get('text_chart_monthly');
+		$data['text_chart_status'] = $this->language->get('text_chart_status');
+		$data['text_metric_today'] = $this->language->get('text_metric_today');
+		$data['text_metric_week'] = $this->language->get('text_metric_week');
+		$data['text_metric_month'] = $this->language->get('text_metric_month');
+		$data['text_metric_orders'] = $this->language->get('text_metric_orders');
+		$data['text_metric_aov'] = $this->language->get('text_metric_aov');
+		$data['text_orders_label'] = $this->language->get('text_orders_label');
+		$data['reports_href'] = $this->url->link('sale/order', $token);
+		$data['analytics'] = $analytics['metrics'];
+		$data['charts'] = $analytics['charts'];
+
 		$data['developer_status'] = $this->user->hasPermission('access', 'common/developer');
 		$data['user_token'] = $this->session->data['user_token'];
 		$data['security'] = $this->load->controller('common/security');
@@ -63,6 +81,112 @@ class Dashboard extends \Opencart\System\Engine\Controller {
 		$data['footer'] = $this->load->controller('common/footer');
 
 		$this->response->setOutput($this->load->view('common/dashboard', $data));
+	}
+
+	/**
+	 * @return array{metrics: array<string, mixed>, charts: array<string, mixed>}
+	 */
+	private function getSalesAnalytics(): array {
+		$currency = (string)$this->config->get('config_currency');
+		$empty = [
+			'metrics' => [
+				'today'        => $this->currency->format(0, $currency),
+				'today_orders' => 0,
+				'week'         => $this->currency->format(0, $currency),
+				'week_orders'  => 0,
+				'month'        => $this->currency->format(0, $currency),
+				'month_orders' => 0,
+				'orders_30'    => 0,
+				'aov'          => $this->currency->format(0, $currency)
+			],
+			'charts' => [
+				'daily'   => ['labels' => [], 'sales' => [], 'orders' => []],
+				'monthly' => ['labels' => [], 'sales' => [], 'orders' => []],
+				'status'  => ['labels' => [], 'values' => []]
+			]
+		];
+
+		try {
+			$today = $this->db->query("SELECT COUNT(*) AS `orders`, COALESCE(SUM(`total`), 0) AS `sales` FROM `" . DB_PREFIX . "order` WHERE `order_status_id` > '0' AND DATE(`date_added`) = CURDATE()")->row;
+			$week = $this->db->query("SELECT COUNT(*) AS `orders`, COALESCE(SUM(`total`), 0) AS `sales` FROM `" . DB_PREFIX . "order` WHERE `order_status_id` > '0' AND `date_added` >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)")->row;
+			$month = $this->db->query("SELECT COUNT(*) AS `orders`, COALESCE(SUM(`total`), 0) AS `sales` FROM `" . DB_PREFIX . "order` WHERE `order_status_id` > '0' AND `date_added` >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)")->row;
+
+			$orders_30 = (int)($month['orders'] ?? 0);
+			$sales_30 = (float)($month['sales'] ?? 0);
+			$aov = $orders_30 > 0 ? ($sales_30 / $orders_30) : 0;
+
+			$daily_map = [];
+			$daily_rows = $this->db->query("SELECT DATE(`date_added`) AS `day`, COUNT(*) AS `orders`, COALESCE(SUM(`total`), 0) AS `sales` FROM `" . DB_PREFIX . "order` WHERE `order_status_id` > '0' AND `date_added` >= DATE_SUB(CURDATE(), INTERVAL 29 DAY) GROUP BY DATE(`date_added`)")->rows;
+
+			foreach ($daily_rows as $row) {
+				$daily_map[(string)$row['day']] = [
+					'orders' => (int)$row['orders'],
+					'sales'  => round((float)$row['sales'], 2)
+				];
+			}
+
+			$daily_labels = [];
+			$daily_sales = [];
+			$daily_orders = [];
+
+			for ($i = 29; $i >= 0; $i--) {
+				$day = date('Y-m-d', strtotime('-' . $i . ' days'));
+				$daily_labels[] = date('M j', strtotime($day));
+				$daily_sales[] = $daily_map[$day]['sales'] ?? 0;
+				$daily_orders[] = $daily_map[$day]['orders'] ?? 0;
+			}
+
+			$monthly_map = [];
+			$monthly_rows = $this->db->query("SELECT DATE_FORMAT(`date_added`, '%Y-%m') AS `month`, COUNT(*) AS `orders`, COALESCE(SUM(`total`), 0) AS `sales` FROM `" . DB_PREFIX . "order` WHERE `order_status_id` > '0' AND `date_added` >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 11 MONTH), '%Y-%m-01') GROUP BY DATE_FORMAT(`date_added`, '%Y-%m')")->rows;
+
+			foreach ($monthly_rows as $row) {
+				$monthly_map[(string)$row['month']] = [
+					'orders' => (int)$row['orders'],
+					'sales'  => round((float)$row['sales'], 2)
+				];
+			}
+
+			$monthly_labels = [];
+			$monthly_sales = [];
+			$monthly_orders = [];
+
+			for ($i = 11; $i >= 0; $i--) {
+				$month_key = date('Y-m', strtotime('first day of -' . $i . ' month'));
+				$monthly_labels[] = date('M Y', strtotime($month_key . '-01'));
+				$monthly_sales[] = $monthly_map[$month_key]['sales'] ?? 0;
+				$monthly_orders[] = $monthly_map[$month_key]['orders'] ?? 0;
+			}
+
+			$status_rows = $this->db->query("SELECT COALESCE(`os`.`name`, 'Unknown') AS `name`, COUNT(*) AS `total` FROM `" . DB_PREFIX . "order` `o` LEFT JOIN `" . DB_PREFIX . "order_status` `os` ON (`o`.`order_status_id` = `os`.`order_status_id` AND `os`.`language_id` = '" . (int)$this->config->get('config_language_id') . "') WHERE `o`.`order_status_id` > '0' AND `o`.`date_added` >= DATE_SUB(CURDATE(), INTERVAL 29 DAY) GROUP BY `o`.`order_status_id`, `os`.`name` ORDER BY `total` DESC")->rows;
+
+			$status_labels = [];
+			$status_values = [];
+
+			foreach ($status_rows as $row) {
+				$status_labels[] = (string)$row['name'];
+				$status_values[] = (int)$row['total'];
+			}
+
+			return [
+				'metrics' => [
+					'today'        => $this->currency->format((float)($today['sales'] ?? 0), $currency),
+					'today_orders' => (int)($today['orders'] ?? 0),
+					'week'         => $this->currency->format((float)($week['sales'] ?? 0), $currency),
+					'week_orders'  => (int)($week['orders'] ?? 0),
+					'month'        => $this->currency->format($sales_30, $currency),
+					'month_orders' => $orders_30,
+					'orders_30'    => $orders_30,
+					'aov'          => $this->currency->format($aov, $currency)
+				],
+				'charts' => [
+					'daily'   => ['labels' => $daily_labels, 'sales' => $daily_sales, 'orders' => $daily_orders],
+					'monthly' => ['labels' => $monthly_labels, 'sales' => $monthly_sales, 'orders' => $monthly_orders],
+					'status'  => ['labels' => $status_labels, 'values' => $status_values]
+				]
+			];
+		} catch (\Throwable $e) {
+			return $empty;
+		}
 	}
 
 	/**

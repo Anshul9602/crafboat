@@ -5,8 +5,15 @@
 <script>document.body.classList.add('cb-preloading');</script>
 <section class="cb-intro" aria-label="Introduction">
   <a class="cb-intro__frame" href="{{ hero.link }}" aria-label="{{ hero.title|default('Shop the current edit') }}">
-    {% if hero.video %}
-    <video src="{{ hero.video }}"{% if hero.poster %} poster="{{ hero.poster }}"{% endif %} autoplay muted loop playsinline aria-hidden="true"></video>
+    {% set desktop_video = hero.video|default(hero.mobile_video) %}
+    {% set mobile_video = hero.mobile_video|default(hero.video) %}
+    {% if desktop_video or mobile_video %}
+    {% if desktop_video %}
+    <video class="cb-intro__video cb-intro__video--desktop" src="{{ desktop_video }}"{% if hero.poster %} poster="{{ hero.poster }}"{% endif %} autoplay muted loop playsinline aria-hidden="true"></video>
+    {% endif %}
+    {% if mobile_video %}
+    <video class="cb-intro__video cb-intro__video--mobile" src="{{ mobile_video }}"{% if hero.poster %} poster="{{ hero.poster }}"{% endif %} autoplay muted loop playsinline aria-hidden="true"></video>
+    {% endif %}
     {% elseif hero.poster %}
     <img class="cb-intro__poster" src="{{ hero.poster }}" alt="">
     {% endif %}
@@ -364,15 +371,55 @@
 {% if show_register_popup %}
 <script>
 (function () {
+  var storageKey = 'cb_hello_shown';
+  var opened = false;
+
+  function alreadyShown() {
+    try {
+      return sessionStorage.getItem(storageKey) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function markShown() {
+    try {
+      sessionStorage.setItem(storageKey, '1');
+    } catch (e) {}
+  }
+
   function openHelloPanel() {
+    if (opened || alreadyShown()) return;
+    opened = true;
+    markShown();
     var btn = document.querySelector('[data-hello-open]');
     if (btn) btn.click();
   }
-  if (document.getElementById('cb-preloader')) {
-    window.addEventListener('cb-preloader-done', openHelloPanel, { once: true });
-  } else {
-    document.addEventListener('DOMContentLoaded', openHelloPanel);
+
+  function scrollProgress() {
+    var doc = document.documentElement;
+    var body = document.body;
+    var scrollTop = window.pageYOffset || doc.scrollTop || body.scrollTop || 0;
+    var height = Math.max(doc.scrollHeight, body.scrollHeight) - window.innerHeight;
+    if (height <= 0) return 1;
+    return scrollTop / height;
   }
+
+  function onScroll() {
+    if (scrollProgress() >= 0.45) {
+      openHelloPanel();
+      window.removeEventListener('scroll', onScroll);
+    }
+  }
+
+  // Let guests see roughly half the homepage first, then show the register popup.
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('load', function () {
+    // Short pages: wait a beat after load so the hero is visible first.
+    window.setTimeout(function () {
+      if (scrollProgress() >= 0.45) onScroll();
+    }, 1200);
+  });
 })();
 </script>
 {% endif %}

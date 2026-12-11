@@ -3,7 +3,7 @@
     <table class="faire-table">
       <thead>
         <tr>
-          <th style="width:36px"><input type="checkbox" onclick="$('input[name*=\'selected\']').prop('checked', $(this).prop('checked'));" class="form-check-input faire-check"/></th>
+          <th style="width:36px"><input type="checkbox" id="input-product-select-all" class="form-check-input faire-check" title="Select all" aria-label="Select all"/></th>
           <th style="width:56px"></th>
           <th><a href="{{ sort_name }}"{% if sort == 'pd.name' %} class="{{ order|lower }}"{% endif %}>Product name</a></th>
           <th>Options</th>

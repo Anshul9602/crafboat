@@ -69,7 +69,6 @@
       </span>
       <button type="button" class="cb-hello__close" data-hello-close aria-label="Close">×</button>
     </div>
-    <img class="cb-hello__mark" src="{{ hello_asset }}hands-open.svg" alt="">
     <div class="cb-hello__hello">Namaste from Jaipur ~</div>
     <h2 id="cb-hello-title">Step into the studio.</h2>
     <p class="cb-hello__copy">We would love to hear about your business. Share a few details to explore our full collection of 900+ handmade pieces.</p>
@@ -82,14 +81,14 @@
       <label>Work email
         <input type="email" name="email" placeholder="hello@yourstore.com" required autocomplete="email">
       </label>
-      <label>Create a password
-        <input type="password" name="password" placeholder="••••••••" required minlength="8" autocomplete="new-password">
-        <span class="cb-hello__hint">8 characters or more</span>
+      <label>Password
+        <input type="password" name="password" placeholder="••••••••" required minlength="8" autocomplete="current-password">
+        <span class="cb-hello__hint">New here? We’ll create your account. Returning? Just sign in.</span>
       </label>
       <button type="submit">See the full collection</button>
       <p class="cb-hello__error" id="cb-hello-error" hidden></p>
     </form>
-    <p class="cb-hello__login">Already a stockist? <a href="{{ register_login }}">Sign in</a></p>
+    <p class="cb-hello__login">One form for new and returning stockists</p>
     <p class="cb-hello__retail">Shopping for your own home? Visit <a href="{{ retail_store }}" target="_blank" rel="noopener">Seeds of Anaar ↗</a></p>
   </aside>
 </div>
@@ -145,8 +144,7 @@
         }
         if (btn) btn.disabled = false;
         var message = json.error || 'Something went wrong. Please try again.';
-        if (json.login) message += ' <a href="' + json.login + '">Sign in</a>';
-        if (error) { error.hidden = false; error.innerHTML = message; }
+        if (error) { error.hidden = false; error.textContent = message; }
       }).catch(function () {
         if (btn) btn.disabled = false;
         if (error) { error.hidden = false; error.textContent = 'Something went wrong. Please try again.'; }

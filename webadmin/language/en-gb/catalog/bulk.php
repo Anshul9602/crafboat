@@ -1,7 +1,22 @@
 <?php
-$_['heading_title'] = 'Bulk upload & export';
-$_['text_intro']    = 'Upload a spreadsheet to create or update many products at once, or export your current catalog.';
-$_['text_upload']   = 'Upload spreadsheet';
-$_['text_export']   = 'Export products';
-$_['text_hint']     = 'CSV export includes product ID, name, SKU/model, wholesale price, quantity, status and collection.';
-$_['text_open']     = 'Open inventory';
+$_['heading_title']       = 'Bulk upload & export';
+$_['text_intro']          = 'Upload a spreadsheet to create or update many products at once, or export your current catalog.';
+$_['text_upload']         = 'Import spreadsheet';
+$_['text_export']         = 'Export products';
+$_['text_export_title']   = 'Export products';
+$_['text_export_help']    = 'Download your catalog as CSV, edit in Excel/Google Sheets, then import it back.';
+$_['text_sample']         = 'Download sample';
+$_['text_hint']           = 'CSV includes product ID, name, model, SKU, wholesale price, quantity, status, location, minimum and sort order.';
+$_['text_import_help']    = 'Upload a CSV to update existing products (matched by product_id) or create new ones when product_id is blank.';
+$_['text_import_columns'] = 'Required for new rows: name. Status uses 1 = published, 0 = unpublished.';
+$_['text_choose']         = 'Choose CSV file';
+$_['text_no_file']        = 'No file selected';
+$_['text_import']         = 'Import products';
+$_['text_importing']      = 'Importing…';
+$_['text_import_success'] = 'Import complete: %s created, %s updated, %s skipped.';
+$_['text_open']           = 'Open inventory';
+$_['error_permission']    = 'Warning: You do not have permission to modify products!';
+$_['error_file']          = 'Warning: Please choose a CSV file to import!';
+$_['error_filetype']      = 'Warning: Only CSV files are supported!';
+$_['error_upload']        = 'Warning: The file could not be uploaded!';
+$_['error_columns']       = 'Warning: CSV must include a name or product_id column!';

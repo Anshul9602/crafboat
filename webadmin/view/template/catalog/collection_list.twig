@@ -1,13 +1,15 @@
 <form id="form-collection" method="post" data-oc-toggle="ajax" data-oc-load="{{ action }}" data-oc-target="#collection">
   <div class="faire-table-wrap">
-    <table class="faire-table">
+    <table class="faire-table faire-collection-table">
       <thead>
         <tr>
           <th style="width:36px"><input type="checkbox" onclick="$('input[name*=\'selected\']').prop('checked', $(this).prop('checked'));" class="form-check-input faire-check"/></th>
           <th style="width:64px">{{ column_image }}</th>
           <th>{{ column_name }}</th>
-          <th>{{ column_quantity }}</th>
+          <th class="js-col-edit" style="width:160px;display:none">{{ entry_code }}</th>
+          <th class="js-col-edit" style="width:90px;display:none">{{ column_sort_order }}</th>
           <th>{{ column_status }}</th>
+          <th>{{ column_quantity }}</th>
           <th>{{ column_promotion }}</th>
           <th class="text-end">{{ column_action }}</th>
         </tr>
@@ -15,24 +17,51 @@
       <tbody>
         {% if collections %}
           {% for collection in collections %}
-            <tr>
+            <tr data-collection-id="{{ collection.collection_id }}">
               <td><input type="checkbox" name="selected[]" value="{{ collection.collection_id }}" class="form-check-input faire-check"/></td>
               <td><img class="faire-thumb" src="{{ collection.image }}" alt="{{ collection.name }}"></td>
               <td>
-                <div class="faire-name">
-                  <strong>{{ collection.name }}</strong>
-                  <span>{{ collection.updated }}</span>
+                <div class="js-view-mode">
+                  <div class="faire-name">
+                    <strong>{{ collection.name }}</strong>
+                    <span>{{ collection.updated }}</span>
+                  </div>
+                </div>
+                <div class="js-edit-mode" style="display:none">
+                  <input type="text" class="form-control form-control-sm" name="collections[{{ collection.collection_id }}][name]" value="{{ collection.name }}" disabled required/>
+                  <div class="faire-muted" style="margin-top:4px;font-size:12px">{{ collection.updated }}</div>
+                </div>
+              </td>
+              <td class="js-col-edit" style="display:none">
+                <div class="js-edit-mode" style="display:none">
+                  <input type="text" class="form-control form-control-sm" name="collections[{{ collection.collection_id }}][code]" value="{{ collection.code }}" disabled/>
+                </div>
+              </td>
+              <td class="js-col-edit" style="display:none">
+                <div class="js-edit-mode" style="display:none">
+                  <input type="number" class="form-control form-control-sm" name="collections[{{ collection.collection_id }}][sort_order]" value="{{ collection.sort_order }}" step="1" disabled/>
+                </div>
+              </td>
+              <td>
+                <div class="js-view-mode">
+                  <span class="faire-badge faire-badge--{{ collection.status_class }}">{{ collection.status_label }}</span>
+                </div>
+                <div class="js-edit-mode" style="display:none">
+                  <select class="form-select form-select-sm" name="collections[{{ collection.collection_id }}][status]" disabled>
+                    <option value="1"{% if collection.status == 1 %} selected{% endif %}>{{ text_published }}</option>
+                    <option value="0"{% if collection.status == 0 %} selected{% endif %}>{{ text_unpublished }}</option>
+                    <option value="2"{% if collection.status == 2 %} selected{% endif %}>{{ text_drafts }}</option>
+                  </select>
                 </div>
               </td>
               <td>{{ collection.quantity }}</td>
-              <td><span class="faire-badge faire-badge--{{ collection.status_class }}">{{ collection.status_label }}</span></td>
               <td><a class="faire-link" href="{{ collection.edit }}">{{ text_promotion }}</a></td>
               <td class="text-end"><a href="{{ collection.edit }}" class="faire-btn faire-btn--ghost" style="padding:8px 12px"><i class="fa-solid fa-pencil"></i></a></td>
             </tr>
           {% endfor %}
         {% else %}
           <tr>
-            <td colspan="7" class="faire-empty">{{ text_no_results }}</td>
+            <td colspan="9" class="faire-empty">{{ text_no_results }}</td>
           </tr>
         {% endif %}
       </tbody>

@@ -392,7 +392,7 @@ class Register extends \Opencart\System\Engine\Controller {
 		$language = (string)$this->config->get('config_language');
 		$email = oc_strtolower(trim((string)($this->request->post['email'] ?? '')));
 		$password = (string)($this->request->post['password'] ?? '');
-		$login_url = $this->url->link('account/register', 'language=' . $language . '&account=login', true);
+		$shop_url = $this->url->link('product/category', 'language=' . $language . '&path=100', true);
 
 		if (!oc_validate_email($email)) {
 			$json['error'] = 'Enter a valid work email.';
@@ -415,13 +415,30 @@ class Register extends \Opencart\System\Engine\Controller {
 			$existing = $this->model_account_customer->getCustomerByEmail($email);
 
 			if ($existing) {
+				// Existing account: log in with this form (create only when email is new).
 				if ($this->customer->login($email, $password)) {
 					$this->session->data['customer_token'] = oc_token(26);
 					$this->session->data['landing_passed'] = 1;
-					$json['redirect'] = $this->url->link('product/category', 'language=' . $language . '&path=100&customer_token=' . $this->session->data['customer_token'], true);
+					$this->model_account_customer->deleteLoginAttempts($email);
+					$json['redirect'] = $shop_url . '&customer_token=' . $this->session->data['customer_token'];
+				} elseif ($this->helloPasswordMatches($existing, $password)) {
+					// Password is correct but account may be inactive / pending approval.
+					try {
+						$this->finishLeadLogin(
+							(int)$existing['customer_id'],
+							$email,
+							(string)$existing['firstname'],
+							(string)$existing['lastname'],
+							(int)$existing['customer_group_id'] ?: $wholesale_id,
+							(string)($existing['telephone'] ?? ''),
+							false
+						);
+						$json['redirect'] = $shop_url . '&customer_token=' . $this->session->data['customer_token'];
+					} catch (\Throwable $e) {
+						$json['error'] = 'Could not sign you in. Please try again.';
+					}
 				} else {
-					$json['error'] = 'That email is already registered. Sign in with your password.';
-					$json['login'] = $login_url;
+					$json['error'] = 'Incorrect password for this email. Try again.';
 				}
 			} else {
 				try {
@@ -445,7 +462,7 @@ class Register extends \Opencart\System\Engine\Controller {
 					$this->db->query("DELETE FROM `" . DB_PREFIX . "customer_approval` WHERE `customer_id` = '" . (int)$customer_id . "' AND `type` = 'customer'");
 					$this->model_account_trade->addLeadProfile($customer_id);
 					$this->finishLeadLogin($customer_id, $email, $firstname, $lastname, $wholesale_id, '', false);
-					$json['redirect'] = $this->url->link('common/home', 'language=' . $language . '&customer_token=' . $this->session->data['customer_token'], true);
+					$json['redirect'] = $shop_url . '&customer_token=' . $this->session->data['customer_token'];
 				} catch (\Throwable $e) {
 					$json['error'] = 'Could not create your wholesale account. Please try again.';
 				}
@@ -454,6 +471,23 @@ class Register extends \Opencart\System\Engine\Controller {
 
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
+	 * @param array<string, mixed> $customer
+	 */
+	private function helloPasswordMatches(array $customer, string $password): bool {
+		$hash = (string)($customer['password'] ?? '');
+
+		if ($hash !== '' && password_verify($password, $hash)) {
+			return true;
+		}
+
+		if (!empty($customer['salt']) && $hash === sha1($customer['salt'] . sha1($customer['salt'] . sha1($password)))) {
+			return true;
+		}
+
+		return $hash !== '' && $hash === md5($password);
 	}
 
 	/**

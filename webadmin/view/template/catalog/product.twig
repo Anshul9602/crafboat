@@ -27,10 +27,61 @@
         <button type="button" class="faire-chip" onclick="$('#filter-product').toggleClass('d-none');">Last modified</button>
       </div>
       <div class="faire-toolbar__right">
-        <span class="faire-toolbar__hint">Select products to take an action</span>
+        <span class="faire-toolbar__hint" id="product-selection-hint">Select products to take an action</span>
+        <button type="button" class="faire-tool" id="button-product-select-all">Select all</button>
+        <button type="button" class="faire-tool" id="button-bulk-update">{{ text_bulk_update }}</button>
         <button type="submit" form="form-product" formaction="{{ copy }}" class="faire-tool">Duplicate</button>
         <a href="index.php?route=catalog/bulk&amp;user_token={{ user_token }}" class="faire-tool">Export</a>
         <button type="submit" form="form-product" formaction="{{ delete }}" onclick="return confirm('{{ text_confirm }}');" class="faire-tool faire-tool--danger"><i class="fa-regular fa-trash-can"></i> Delete</button>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modal-bulk-update" tabindex="-1" aria-labelledby="modal-bulk-update-title" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-xl faire-bulk-modal">
+        <div class="modal-content faire-modal">
+          <div class="modal-header">
+            <div>
+              <h2 class="modal-title" id="modal-bulk-update-title">{{ text_bulk_title }}</h2>
+              <p class="faire-muted mb-0 mt-1">{{ text_bulk_help }} <span id="bulk-update-count">0</span> selected</p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <form id="form-bulk-update">
+            <div class="modal-body faire-bulk-modal__body">
+              <div id="bulk-update-loading" class="faire-bulk-loading">{{ text_bulk_loading }}</div>
+              <div class="faire-bulk-table-wrap d-none" id="bulk-update-table-wrap">
+                <table class="faire-table faire-bulk-table" id="bulk-update-table">
+                  <thead>
+                    <tr>
+                      <th style="width:48px"></th>
+                      <th>Product name</th>
+                      <th>{{ text_bulk_model }}</th>
+                      <th>{{ text_bulk_sku }}</th>
+                      <th>{{ text_bulk_price }}</th>
+                      <th>{{ text_bulk_quantity }}</th>
+                      <th>{{ text_bulk_status }}</th>
+                      <th>{{ text_bulk_location }}</th>
+                      <th>{{ text_bulk_minimum }}</th>
+                      <th>{{ text_bulk_sort }}</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bulk-update-rows"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="modal-footer faire-bulk-modal__footer">
+              <div class="faire-bulk-pager" id="bulk-update-pager" hidden>
+                <button type="button" class="faire-tool" id="bulk-page-prev" disabled>Prev</button>
+                <span class="faire-bulk-pager__label" id="bulk-page-label">Page 1 of 1</span>
+                <button type="button" class="faire-tool" id="bulk-page-next" disabled>Next</button>
+              </div>
+              <div class="faire-bulk-modal__actions">
+                <button type="button" class="faire-tool" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="faire-btn" id="button-bulk-apply" disabled>{{ text_bulk_apply }}</button>
+              </div>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -74,7 +125,12 @@
 <script type="text/javascript"><!--
 $('#product').on('click', 'thead a, .pagination a', function(e) {
     e.preventDefault();
-    $('#product').load(this.href);
+    $('#product').load(this.href, function() {
+        if (productSelection.mode === 'all') {
+            applyProductSelectionToPage();
+        }
+        syncProductSelectionUi();
+    });
 });
 
 $('#input-name').on('keydown', function(e) {
@@ -124,6 +180,426 @@ $('#input-category').autocomplete({
         $('#input-category').val(item['label'] !== '{{ text_none }}' ? item['label'] : '');
         $('#input-category-id').val(item['value']);
     }
+});
+
+function escapeHtml(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+var productSelection = {
+    mode: 'page',
+    ids: []
+};
+
+function productFilterParams() {
+    var params = new URLSearchParams(window.location.search);
+    var keys = ['filter_name', 'filter_model', 'filter_category_id', 'filter_manufacturer_id', 'filter_price_from', 'filter_price_to', 'filter_quantity_from', 'filter_quantity_to', 'filter_status'];
+    var data = {};
+
+    keys.forEach(function(key) {
+        var value = params.get(key);
+        if (value !== null && value !== '') {
+            data[key] = value;
+        }
+    });
+
+    if (!data.filter_name) {
+        var name = $('#input-name').val();
+        if (name) data.filter_name = name;
+    }
+
+    return data;
+}
+
+function applyProductSelectionToPage() {
+    var selectedMap = {};
+
+    productSelection.ids.forEach(function(id) {
+        selectedMap[String(id)] = true;
+    });
+
+    $('#form-product input[name="selected[]"]').each(function() {
+        $(this).prop('checked', !!selectedMap[String($(this).val())]);
+    });
+}
+
+function selectedProductIds() {
+    if (productSelection.mode === 'all') {
+        return productSelection.ids.slice();
+    }
+
+    return $('#form-product input[name="selected[]"]:checked').map(function() {
+        return $(this).val();
+    }).get();
+}
+
+function ensureProductFormSelection() {
+    var ids = selectedProductIds();
+    var $form = $('#form-product');
+
+    $form.find('#product-selected-extras').remove();
+
+    if (productSelection.mode !== 'all') {
+        $form.find('input[name="selected[]"]').prop('disabled', false);
+        return ids;
+    }
+
+    $form.find('input[name="selected[]"]').prop('disabled', true);
+
+    var $extra = $('<div id="product-selected-extras"></div>');
+
+    ids.forEach(function(id) {
+        $extra.append($('<input type="hidden" name="selected[]"/>').val(id));
+    });
+
+    $form.append($extra);
+
+    return ids;
+}
+
+function clearProductSelection() {
+    productSelection.mode = 'page';
+    productSelection.ids = [];
+    $('#form-product').find('#product-selected-extras').remove();
+    $('#form-product input[name="selected[]"]').prop('disabled', false).prop('checked', false);
+    syncProductSelectionUi();
+}
+
+function syncProductSelectionUi() {
+    var $rows = $('#form-product input[name="selected[]"]');
+    var pageChecked = $rows.filter(':checked').length;
+    var selectedCount = selectedProductIds().length;
+    var allPageChecked = $rows.length > 0 && pageChecked === $rows.length;
+
+    if (productSelection.mode === 'all') {
+        $('#input-product-select-all').prop('checked', true).prop('indeterminate', false);
+        $('#button-product-select-all').text('Clear selection');
+        $('#product-selection-hint').text(selectedCount + ' selected across all pages');
+        return;
+    }
+
+    $('#input-product-select-all').prop('checked', allPageChecked).prop('indeterminate', pageChecked > 0 && !allPageChecked);
+    $('#button-product-select-all').text('Select all');
+    $('#product-selection-hint').text(selectedCount ? (selectedCount + ' selected on this page') : 'Select products to take an action');
+}
+
+$('#product').on('change', '#input-product-select-all', function() {
+    productSelection.mode = 'page';
+    productSelection.ids = [];
+    $('#form-product').find('#product-selected-extras').remove();
+    $('#form-product input[name="selected[]"]').prop('disabled', false).prop('checked', $(this).prop('checked'));
+    syncProductSelectionUi();
+});
+
+$('#product').on('change', 'input[name="selected[]"]', function() {
+    if (productSelection.mode === 'all') {
+        productSelection.mode = 'page';
+        productSelection.ids = [];
+        $('#form-product').find('#product-selected-extras').remove();
+        $('#form-product input[name="selected[]"]').prop('disabled', false);
+    }
+
+    syncProductSelectionUi();
+});
+
+$('#button-product-select-all').on('click', function() {
+    if (productSelection.mode === 'all') {
+        clearProductSelection();
+        return;
+    }
+
+    var $btn = $(this).prop('disabled', true).text('Selecting...');
+
+    $.ajax({
+        url: '{{ select_ids }}',
+        type: 'get',
+        data: productFilterParams(),
+        dataType: 'json',
+        success: function(json) {
+            if (json['error']) {
+                alert(json['error']);
+                return;
+            }
+
+            productSelection.mode = 'all';
+            productSelection.ids = (json['ids'] || []).map(String);
+            applyProductSelectionToPage();
+            syncProductSelectionUi();
+        },
+        error: function() {
+            alert('Could not select all products. Please try again.');
+        },
+        complete: function() {
+            $btn.prop('disabled', false);
+            if (productSelection.mode !== 'all') {
+                $btn.text('Select all');
+            }
+        }
+    });
+});
+
+$(document).on('click', 'button[form="form-product"]', function() {
+    ensureProductFormSelection();
+});
+
+syncProductSelectionUi();
+
+var bulkState = {
+    ids: [],
+    page: 1,
+    limit: 10,
+    pages: 1,
+    total: 0,
+    edits: {}
+};
+
+function captureBulkPageEdits() {
+    $('#bulk-update-rows tr[data-product-id]').each(function() {
+        var id = String($(this).data('product-id'));
+        var $row = $(this);
+
+        bulkState.edits[id] = {
+            name: $row.find('[name="products[' + id + '][name]"]').val() || '',
+            model: $row.find('[name="products[' + id + '][model]"]').val() || '',
+            sku: $row.find('[name="products[' + id + '][sku]"]').val() || '',
+            price: $row.find('[name="products[' + id + '][price]"]').val() || '',
+            quantity: $row.find('[name="products[' + id + '][quantity]"]').val() || '0',
+            status: $row.find('[name="products[' + id + '][status]"]').val() || '0',
+            location: $row.find('[name="products[' + id + '][location]"]').val() || '',
+            minimum: $row.find('[name="products[' + id + '][minimum]"]').val() || '1',
+            sort_order: $row.find('[name="products[' + id + '][sort_order]"]').val() || '0'
+        };
+    });
+}
+
+function syncBulkPager() {
+    var $pager = $('#bulk-update-pager');
+
+    if (bulkState.pages <= 1) {
+        $pager.attr('hidden', true);
+        return;
+    }
+
+    $pager.removeAttr('hidden');
+    $('#bulk-page-label').text('Page ' + bulkState.page + ' of ' + bulkState.pages);
+    $('#bulk-page-prev').prop('disabled', bulkState.page <= 1);
+    $('#bulk-page-next').prop('disabled', bulkState.page >= bulkState.pages);
+}
+
+function renderBulkRows(products) {
+    var rows = '';
+
+    products.forEach(function(product) {
+        var id = String(product.product_id);
+        var edit = bulkState.edits[id] || {};
+        var name = edit.name != null ? edit.name : product.name;
+        var model = edit.model != null ? edit.model : product.model;
+        var sku = edit.sku != null ? edit.sku : product.sku;
+        var price = edit.price != null ? edit.price : product.price;
+        var quantity = edit.quantity != null ? edit.quantity : product.quantity;
+        var status = edit.status != null ? edit.status : product.status;
+        var location = edit.location != null ? edit.location : product.location;
+        var minimum = edit.minimum != null ? edit.minimum : product.minimum;
+        var sortOrder = edit.sort_order != null ? edit.sort_order : product.sort_order;
+
+        rows += '<tr data-product-id="' + id + '">' +
+            '<td><img class="faire-thumb" src="' + escapeHtml(product.image) + '" alt=""></td>' +
+            '<td><input type="text" class="form-control form-control-sm" name="products[' + id + '][name]" value="' + escapeHtml(name) + '" required></td>' +
+            '<td><input type="text" class="form-control form-control-sm" name="products[' + id + '][model]" value="' + escapeHtml(model) + '"></td>' +
+            '<td><input type="text" class="form-control form-control-sm" name="products[' + id + '][sku]" value="' + escapeHtml(sku) + '"></td>' +
+            '<td><input type="text" class="form-control form-control-sm" name="products[' + id + '][price]" value="' + escapeHtml(price) + '" inputmode="decimal"></td>' +
+            '<td><input type="number" class="form-control form-control-sm" name="products[' + id + '][quantity]" value="' + escapeHtml(quantity) + '" min="0" step="1"></td>' +
+            '<td><select class="form-select form-select-sm" name="products[' + id + '][status]">' +
+                '<option value="1"' + (String(status) === '1' ? ' selected' : '') + '>{{ text_bulk_published }}</option>' +
+                '<option value="0"' + (String(status) === '0' ? ' selected' : '') + '>{{ text_bulk_unpublished }}</option>' +
+            '</select></td>' +
+            '<td><input type="text" class="form-control form-control-sm" name="products[' + id + '][location]" value="' + escapeHtml(location) + '"></td>' +
+            '<td><input type="number" class="form-control form-control-sm" name="products[' + id + '][minimum]" value="' + escapeHtml(minimum) + '" min="1" step="1"></td>' +
+            '<td><input type="number" class="form-control form-control-sm" name="products[' + id + '][sort_order]" value="' + escapeHtml(sortOrder) + '" step="1"></td>' +
+        '</tr>';
+    });
+
+    $('#bulk-update-rows').html(rows);
+    $('#bulk-update-count').text(bulkState.total);
+    $('#bulk-update-loading').addClass('d-none');
+    $('#bulk-update-table-wrap').removeClass('d-none');
+    $('#button-bulk-apply').prop('disabled', !bulkState.total);
+    syncBulkPager();
+}
+
+function loadBulkPage(page) {
+    if (!bulkState.ids.length) {
+        return;
+    }
+
+    bulkState.page = Math.max(1, page);
+
+    $('#bulk-update-table-wrap').addClass('d-none');
+    $('#bulk-update-loading').removeClass('d-none').text('{{ text_bulk_loading }}');
+    $('#button-bulk-apply').prop('disabled', true);
+    $('#bulk-page-prev, #bulk-page-next').prop('disabled', true);
+
+    $.ajax({
+        url: '{{ bulk_rows }}',
+        type: 'post',
+        data: {
+            selected_json: JSON.stringify(bulkState.ids),
+            page: bulkState.page,
+            limit: bulkState.limit
+        },
+        dataType: 'json',
+        success: function(json) {
+            if (json['error']) {
+                $('#bulk-update-loading').text(json['error']);
+                return;
+            }
+
+            bulkState.total = parseInt(json['total'], 10) || bulkState.ids.length;
+            bulkState.page = parseInt(json['page'], 10) || bulkState.page;
+            bulkState.pages = parseInt(json['pages'], 10) || 1;
+            bulkState.limit = parseInt(json['limit'], 10) || bulkState.limit;
+            renderBulkRows(json['products'] || []);
+        },
+        error: function(xhr, status, error) {
+            var message = 'Failed to load products';
+            if (xhr.responseJSON && xhr.responseJSON.error) {
+                message = xhr.responseJSON.error;
+            } else if (status === 'parsererror') {
+                message = 'Could not load products. Please refresh and try again.';
+            } else if (error) {
+                message = error;
+            }
+            $('#bulk-update-loading').text(message);
+            syncBulkPager();
+        }
+    });
+}
+
+$('#button-bulk-update').on('click', function() {
+    var selected = selectedProductIds();
+
+    if (!selected.length) {
+        alert('{{ error_bulk_selected }}');
+        return;
+    }
+
+    bulkState.ids = selected.map(String);
+    bulkState.page = 1;
+    bulkState.pages = 1;
+    bulkState.total = selected.length;
+    bulkState.edits = {};
+
+    $('#bulk-update-rows').empty();
+    $('#bulk-update-table-wrap').addClass('d-none');
+    $('#bulk-update-pager').attr('hidden', true);
+    $('#bulk-update-loading').removeClass('d-none').text('{{ text_bulk_loading }}');
+    $('#button-bulk-apply').prop('disabled', true);
+    $('#bulk-update-count').text(selected.length);
+
+    var modal = new bootstrap.Modal(document.getElementById('modal-bulk-update'));
+    modal.show();
+    loadBulkPage(1);
+});
+
+$('#bulk-page-prev').on('click', function() {
+    if (bulkState.page <= 1) return;
+    captureBulkPageEdits();
+    loadBulkPage(bulkState.page - 1);
+});
+
+$('#bulk-page-next').on('click', function() {
+    if (bulkState.page >= bulkState.pages) return;
+    captureBulkPageEdits();
+    loadBulkPage(bulkState.page + 1);
+});
+
+$('#form-bulk-update').on('submit', function(e) {
+    e.preventDefault();
+
+    captureBulkPageEdits();
+
+    var products = {};
+    var hasRows = false;
+
+    Object.keys(bulkState.edits).forEach(function(id) {
+        products[id] = bulkState.edits[id];
+        hasRows = true;
+    });
+
+    $('#bulk-update-rows tr[data-product-id]').each(function() {
+        var id = String($(this).data('product-id'));
+        if (!products[id]) {
+            products[id] = bulkState.edits[id];
+            hasRows = true;
+        }
+    });
+
+    if (!hasRows && !$('#bulk-update-rows tr').length) {
+        alert('{{ error_bulk_selected }}');
+        return;
+    }
+
+    // Always include the visible page so Save works even without edits
+    if (!hasRows) {
+        captureBulkPageEdits();
+        Object.keys(bulkState.edits).forEach(function(id) {
+            products[id] = bulkState.edits[id];
+            hasRows = true;
+        });
+    }
+
+    if (!hasRows) {
+        alert('{{ error_bulk_selected }}');
+        return;
+    }
+
+    var $btn = $('#button-bulk-apply').prop('disabled', true);
+    var data = {};
+
+    Object.keys(products).forEach(function(id) {
+        var row = products[id] || {};
+        Object.keys(row).forEach(function(key) {
+            data['products[' + id + '][' + key + ']'] = row[key];
+        });
+    });
+
+    $.ajax({
+        url: '{{ bulk_update }}',
+        type: 'post',
+        data: data,
+        dataType: 'json',
+        success: function(json) {
+            if (json['error']) {
+                alert(json['error']);
+                return;
+            }
+            if (json['success']) {
+                var modal = bootstrap.Modal.getInstance(document.getElementById('modal-bulk-update'));
+                if (modal) modal.hide();
+                var params = new URLSearchParams(window.location.search);
+                params.set('route', 'catalog/product.list');
+                params.set('user_token', '{{ user_token }}');
+                $('#product').load('index.php?' + params.toString(), function() {
+                    if (productSelection.mode === 'all') {
+                        applyProductSelectionToPage();
+                    }
+                    syncProductSelectionUi();
+                });
+                alert(json['success']);
+            }
+        },
+        error: function(xhr) {
+            alert(xhr.responseText || 'Update failed');
+        },
+        complete: function() {
+            $btn.prop('disabled', false);
+        }
+    });
 });
 //--></script>
 {{ footer }}

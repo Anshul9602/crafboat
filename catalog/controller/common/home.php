@@ -34,10 +34,11 @@ class Home extends \Opencart\System\Engine\Controller {
 		$data['banners'] = $this->model_design_banner->getPageBanners('Homepage');
 		$hero = $data['banners'][0] ?? null;
 		$data['hero'] = [
-			'link'   => ($hero['link'] ?? '') !== '' ? $hero['link'] : $data['shop'],
-			'video'  => (string)($hero['video'] ?? ''),
-			'poster' => (string)(($hero['poster'] ?? '') !== '' ? $hero['poster'] : ($hero['image'] ?? '')),
-			'title'  => (string)($hero['title'] ?? 'Shop the current edit')
+			'link'         => ($hero['link'] ?? '') !== '' ? $hero['link'] : $data['shop'],
+			'video'        => (string)($hero['video'] ?? ''),
+			'mobile_video' => (string)($hero['mobile_video'] ?? ''),
+			'poster'       => (string)(($hero['poster'] ?? '') !== '' ? $hero['poster'] : ($hero['image'] ?? '')),
+			'title'        => (string)($hero['title'] ?? 'Shop the current edit')
 		];
 
 		$data['categories'] = $this->homeCategories();
@@ -168,8 +169,9 @@ class Home extends \Opencart\System\Engine\Controller {
 	 * @return array<string, string>
 	 */
 	private function homeMakingFilm(array $hero): array {
+		$local_video = 'catalog/view/image/homesecondvideo.mp4';
 		$film = [
-			'video'  => '',
+			'video'  => is_file(DIR_APPLICATION . 'view/image/homesecondvideo.mp4') ? $local_video : '',
 			'poster' => 'catalog/view/image/craftboat/paper-mill.png'
 		];
 
@@ -181,8 +183,12 @@ class Home extends \Opencart\System\Engine\Controller {
 			}
 
 			$row = $banners[0];
-			$film['video'] = (string)($row['video'] ?? '');
+			$banner_video = (string)($row['video'] ?? '');
 			$poster = (string)(($row['poster'] ?? '') !== '' ? $row['poster'] : ($row['image'] ?? ''));
+
+			if ($banner_video !== '') {
+				$film['video'] = $banner_video;
+			}
 
 			if ($poster !== '') {
 				$film['poster'] = $poster;

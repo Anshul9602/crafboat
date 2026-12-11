@@ -4,6 +4,23 @@ $_['heading_title']              = 'Products';
 
 // Text
 $_['text_success']               = 'Success: You have modified products!';
+$_['text_bulk_update']           = 'Bulk Update';
+$_['text_bulk_title']            = 'Bulk update products';
+$_['text_bulk_help']             = 'Edit values directly in the table, then save.';
+$_['text_bulk_loading']          = 'Loading selected products…';
+$_['text_bulk_published']        = 'Published';
+$_['text_bulk_unpublished']      = 'Unpublished';
+$_['text_bulk_sku']              = 'SKU';
+$_['text_bulk_model']            = 'Model';
+$_['text_bulk_quantity']         = 'Qty';
+$_['text_bulk_price']            = 'WS price';
+$_['text_bulk_location']         = 'Location';
+$_['text_bulk_minimum']          = 'Min';
+$_['text_bulk_sort']             = 'Sort';
+$_['text_bulk_status']           = 'Status';
+$_['text_bulk_apply']            = 'Save changes';
+$_['text_bulk_success']          = 'Success: Updated %s product(s)!';
+$_['error_bulk_selected']        = 'Warning: Please select at least one product!';
 $_['text_variant']               = 'Please note because this is a variant product you must override the <a href="%s" target="_blank" class="alert-link">master product</a> data. Otherwise the data will get replaced with the <a href="%s" target="_blank" class="alert-link">master product</a> data when saved.';
 $_['text_list']                  = 'Product List';
 $_['text_add']                   = 'Add Product';

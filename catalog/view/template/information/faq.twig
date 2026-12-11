@@ -9,7 +9,7 @@
     </label>
     <nav class="cb-faq__topics" aria-label="FAQ topics">
       {% for topic in topics %}
-      <a href="#{{ topic.id }}">{{ topic.label }}</a>
+      <a href="#{{ topic.id }}" data-faq-topic="{{ topic.id }}"{% if loop.first %} class="is-on"{% endif %}>{{ topic.label }}</a>
       {% endfor %}
     </nav>
     <div class="cb-faq__studio">
@@ -22,7 +22,7 @@
 
   <main class="cb-faq__main">
     {% for section in sections %}
-    <section class="cb-faq__section" id="{{ section.id }}" data-faq-section>
+    <section class="cb-faq__section" id="{{ section.id }}" data-faq-section="{{ section.id }}"{% if not loop.first %} hidden{% endif %}>
       <h2>{{ section.title }}</h2>
       {% for item in section.items %}
       <details class="cb-faq__item" data-faq-item{% if loop.first %} open{% endif %}>
@@ -37,28 +37,70 @@
 </div>
 <script>
 (function () {
-  var input = document.querySelector('[data-faq-search]');
-  var empty = document.querySelector('[data-faq-empty]');
-  if (!input) return;
+  var root = document.getElementById('information-faq');
+  if (!root) return;
 
-  function filter() {
-    var q = (input.value || '').trim().toLowerCase();
+  var input = root.querySelector('[data-faq-search]');
+  var empty = root.querySelector('[data-faq-empty]');
+  var topics = root.querySelectorAll('[data-faq-topic]');
+  var sections = root.querySelectorAll('[data-faq-section]');
+  var activeTopic = (topics[0] && topics[0].getAttribute('data-faq-topic')) || '';
+
+  function setActiveTopic(id) {
+    activeTopic = id || '';
+    topics.forEach(function (link) {
+      link.classList.toggle('is-on', link.getAttribute('data-faq-topic') === activeTopic);
+    });
+  }
+
+  function applyFilter() {
+    var q = ((input && input.value) || '').trim().toLowerCase();
     var any = false;
-    document.querySelectorAll('[data-faq-section]').forEach(function (section) {
+
+    sections.forEach(function (section) {
+      var sectionId = section.getAttribute('data-faq-section') || section.id;
+      var topicMatch = !activeTopic || sectionId === activeTopic;
       var showSection = false;
+
       section.querySelectorAll('[data-faq-item]').forEach(function (item) {
         var text = ((item.querySelector('[data-faq-q]') || {}).textContent || '') + ' ' + ((item.querySelector('[data-faq-a]') || {}).textContent || '');
-        var on = !q || text.toLowerCase().indexOf(q) !== -1;
+        var textMatch = !q || text.toLowerCase().indexOf(q) !== -1;
+        var on = topicMatch && textMatch;
         item.hidden = !on;
         if (on) showSection = true;
       });
+
       section.hidden = !showSection;
       if (showSection) any = true;
     });
+
     if (empty) empty.hidden = any;
   }
 
-  input.addEventListener('input', filter);
+  topics.forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = link.getAttribute('data-faq-topic') || '';
+      setActiveTopic(id);
+      applyFilter();
+      if (history.replaceState) {
+        history.replaceState(null, '', '#' + id);
+      } else {
+        location.hash = id;
+      }
+    });
+  });
+
+  if (input) {
+    input.addEventListener('input', applyFilter);
+  }
+
+  var hash = (location.hash || '').replace(/^#/, '');
+  if (hash && root.querySelector('[data-faq-topic="' + hash + '"]')) {
+    setActiveTopic(hash);
+  }
+
+  applyFilter();
 })();
 </script>
 {{ footer }}
